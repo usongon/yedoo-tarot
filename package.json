@@ -1,0 +1,57 @@
+{
+  "name": "yedoo-tarot",
+  "version": "0.0.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "packageManager": "pnpm@11.6.0",
+  "engines": {
+    "node": "22.23.5"
+  },
+  "scripts": {
+    "check": "tsc --noEmit && vitest run",
+    "contract:generate": "tsx tools/openapi.ts",
+    "contract:check": "tsx tools/openapi.ts --check",
+    "db:migrate": "tsx db/migrate.ts",
+    "test:db": "NF_REQUIRE_TEST_DB=1 vitest run test/A03.test.ts test/C01.test.ts test/C02.test.ts test/C03.test.ts test/C04.test.ts test/C05.test.ts test/C06.test.ts test/D01.test.ts test/D02.test.ts test/D03.test.ts test/D04.test.ts test/D06.test.ts test/E01.test.ts test/E02.test.ts test/E03.test.ts test/E03-recovery.test.ts test/E04.test.ts test/E05.test.ts test/local-ai.test.ts",
+    "deck:import": "tsx tools/import-deck.ts",
+    "api:start": "node --import tsx apps/production.ts",
+    "worker:start": "node --import tsx apps/production-worker.ts",
+    "eval:offline": "node --import tsx tools/eval.ts",
+    "api:local": "tsx apps/local.ts",
+    "deck:build": "tsx tools/build-deck.ts",
+    "deck:check": "tsx tools/check-deck.ts",
+    "web:build": "vite build",
+    "web:dev": "vite",
+    "test:browser": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0",
+    "@types/ali-oss": "^6.23.5",
+    "@types/node": "^22.20.8",
+    "@types/pngjs": "^6.0.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/ws": "^8.18.2",
+    "fake-indexeddb": "^6.2.9",
+    "pngjs": "^7.0.0",
+    "tsx": "^4.23.16",
+    "typescript": "5.9.3",
+    "vite": "^7.3.8",
+    "vitest": "4.1.12"
+  },
+  "dependencies": {
+    "@alicloud/credentials": "2.4.8",
+    "@alicloud/dm20151123": "^1.11.1",
+    "@alicloud/dysmsapi20170525": "^5.1.0",
+    "@alicloud/openapi-core": "1.0.11",
+    "@darabonba/typescript": "1.0.7",
+    "@sinclair/typebox": "^0.34.52",
+    "ali-oss": "^6.23.0",
+    "fastify": "^5.12.10",
+    "lunar-javascript": "1.7.9",
+    "mysql2": "^3.27.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  }
+}

@@ -1,0 +1,5 @@
+allowBuilds:
+  '@alicloud/openapi-core': false
+  esbuild: true
+overrides:
+  vite: 7.3.8

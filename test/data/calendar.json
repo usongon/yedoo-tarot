@@ -1,0 +1,7 @@
+{
+  "samplePillars": ["乙酉", "戊子", "辛巳", "壬辰"],
+  "springBefore": ["癸卯", "乙丑", "戊戌", "庚申"],
+  "springAfter": ["甲辰", "丙寅", "戊戌", "庚申"],
+  "awakeningBefore": ["甲辰", "丙寅", "戊辰", "丁巳"],
+  "awakeningAfter": ["甲辰", "丁卯", "戊辰", "丁巳"]
+}
