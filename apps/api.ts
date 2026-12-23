@@ -1,3 +1,10 @@
+/**
+ * Fastify API 组合根。
+ *
+ * 校验 catalog 并按注入的依赖注册路由。只提供 catalog 时也可以构造 API。
+ * 监听端口由进程入口负责，模型请求由 Worker 发起。
+ */
+
 import { installPublished, type PublishedDelivery } from '../server/catalog/routes.js'
 import { createGrantService, GrantError, lockEligibleGrant } from '../server/access/grants.js'
 import { convertBirthDate } from '../server/chart/calendar.js'
@@ -33,6 +40,7 @@ import { apiPrefix, routes } from '../contracts/routes.js'
 import { IdentityError, lockActor } from '../server/identity/guard.js'
 import { installIdentity, lockRequestActor, requireActor, type Actor, type IdentityDeps } from '../server/identity/session.js'
 
+/** 单次请求的结构化日志条目；不包含请求体、回答或任何凭据。 */
 export interface ApiLog {
   requestId: string
   version: string
@@ -40,6 +48,7 @@ export interface ApiLog {
   errorCode?: string
 }
 
+/** 组合根依赖：生产与测试通过它注入数据库事务、身份、发布内容与额度准入。 */
 export interface ApiDeps {
   readonly catalog: Catalog
   readonly identity?: IdentityDeps
@@ -56,16 +65,24 @@ export interface ApiDeps {
 
 const notFound = { code: 'not_found', message: '资源不存在' }
 
+/**
+ * 构造 Fastify 实例。
+ *
+ * 先校验 catalog 与反向代理地址，再安装校验、日志和错误处理钩子。
+ * admitInterpretation 控制入队准入，shortSettlementWaitMs 单独控制合读是否等待旧分组任务结算。
+ */
 export function buildApi({ catalog, identity, sessions, readingContent, log, grantCodeKey, delivery, trustedProxyAddresses, interpretationAvailable, admitInterpretation, shortSettlementWaitMs }: ApiDeps): FastifyInstance {
   if (!isCatalog(catalog)) {
     throw new TypeError('Invalid public catalog')
   }
+  // 复制已校验的目录并据此计算 ETag，避免调用方后续修改原对象影响响应。
   const published: Catalog = structuredClone(catalog)
   const etag = '"' + createHash('sha256').update(JSON.stringify(published)).digest('hex') + '"'
   if (trustedProxyAddresses !== undefined &&
       (!Array.isArray(trustedProxyAddresses) || !Array.from(trustedProxyAddresses).every(address => typeof address === 'string' && isIP(address)))) {
     throw new TypeError('Trusted proxies must be explicit IP addresses')
   }
+  // 关闭 AJV 的类型强转/自动删字段：输入形态必须与 schema 一致，安全校验不能被隐式修正绕过。
   const api = Fastify({
     trustProxy: trustedProxyAddresses?.length ? [...trustedProxyAddresses] : false,
     requestIdHeader: false,
@@ -73,6 +90,7 @@ export function buildApi({ catalog, identity, sessions, readingContent, log, gra
     ajv: { customOptions: { removeAdditional: false, coerceTypes: false } },
   })
 
+  // 响应也按 route schema 校验，避免内部实现返回超出公共契约的字段（如未翻开的牌）。
   api.addHook('preSerialization', async (request, reply, payload) => {
     const responses = request.routeOptions.schema?.response as Record<number, TSchema> | undefined
     const schema = responses?.[reply.statusCode]
@@ -82,6 +100,7 @@ export function buildApi({ catalog, identity, sessions, readingContent, log, gra
     return payload
   })
 
+  // 把错误码关联到请求，供 onResponse 记录日志。
   const errors = new WeakMap<object, string>()
   api.addHook('onResponse', async (request, reply) => {
     if (request.routeOptions.url?.startsWith(apiPrefix + '/auth/')) return
@@ -93,6 +112,7 @@ export function buildApi({ catalog, identity, sessions, readingContent, log, gra
     errors.set(request, notFound.code)
     return reply.code(404).send(notFound)
   })
+  // 认证、历史、任务、八字、隐私等含用户内容的读/写响应禁止浏览器和代理缓存。
   api.addHook('onRequest', async (request, reply) => {
     const path = request.routeOptions.url
     if (path?.startsWith(apiPrefix + '/auth/') || path === apiPrefix + routes.start.path || path?.startsWith(apiPrefix + routes.start.path + '/') ||
@@ -103,6 +123,7 @@ export function buildApi({ catalog, identity, sessions, readingContent, log, gra
       reply.header('Cache-Control', 'no-store')
     }
   })
+  // 领域错误统一映射为 HTTP 状态 + 稳定 code/message；未知异常只保留通用 500，不泄露栈或 SQL。
   api.setErrorHandler((error, request, reply) => {
     if (error instanceof AdmissionError) {
       const body = {
@@ -148,6 +169,7 @@ export function buildApi({ catalog, identity, sessions, readingContent, log, gra
     errors.set(request, 'internal_error')
     return reply.code(500).send({ code: 'internal_error', message: '服务暂时不可用' })
   })
+  // 牌桌和历史服务共用同一份目录和牌面解析器。
   const service = sessions && createSessionService(published, sessions)
   if (delivery && !delivery.releases.resolveContent(published)) {
     throw new TypeError('Active catalog release is unavailable')
@@ -156,6 +178,7 @@ export function buildApi({ catalog, identity, sessions, readingContent, log, gra
   const reading = sessions && service && createReadingService(published, service, sessions, resolveContent)
   const history = sessions && service && reading && createHistoryService(published, service, reading, resolveContent, sessions)
   const charts = sessions && createChartRecords(sessions)
+  // 按配置挂载牌图和身份路由。
   if (delivery) installPublished(api, delivery, identity, sessions?.now)
   if (identity) installIdentity(api, identity, history && charts ? { history, charts, now: sessions?.now ?? Date.now } : undefined)
   api.get(apiPrefix + routes.capabilities.path, { schema: routes.capabilities.schema }, async (_request, reply) => {
@@ -165,6 +188,7 @@ export function buildApi({ catalog, identity, sessions, readingContent, log, gra
       ai: interpretationAvailable ? await interpretationAvailable() : false,
     }
   })
+  // 提供兑换码密钥时才注册额度相关路由，并要求同时配置身份服务。
   if (grantCodeKey !== undefined) {
     if (!identity) throw new TypeError('Grants require identity')
     const service = createGrantService(identity.transaction, grantCodeKey)
@@ -181,10 +205,12 @@ export function buildApi({ catalog, identity, sessions, readingContent, log, gra
         return grant ? { remaining: grant.remaining, followUpRemaining: grant.followUpRemaining } : null
       }))
   }
+  // 牌局相关路由共用身份服务提供的事务入口。
   if (sessions && service && reading && history && charts) {
     if (!identity) throw new TypeError('Sessions require identity')
     installPrivacy(api, identity, sessions.commandKey, sessions.now)
     const { transaction } = identity
+    // 擦除预览/确认/feed：先返回 scope + proof，客户端再以同一 proof 确认删除。
     api.get(apiPrefix + routes.erasureFeed.path, { schema: routes.erasureFeed.schema }, request => {
       const actor = requireActor(request)
       return transaction(tx => createErasure(tx, sessions.commandKey).feed(actor))
@@ -202,6 +228,7 @@ export function buildApi({ catalog, identity, sessions, readingContent, log, gra
           ...request.body, ref: request.params, key,
         }))
       })
+    // 八字：历法换算只做纯本地计算；创建/更正/恢复/回执分别写入或读取盘面，删除复用擦除服务。
     api.post<{ Body: Static<typeof routes.chartCalendar.schema.body> }>(
       apiPrefix + routes.chartCalendar.path, { schema: routes.chartCalendar.schema }, request => {
         requireActor(request)
@@ -255,8 +282,10 @@ export function buildApi({ catalog, identity, sessions, readingContent, log, gra
         }))
         return reply.code(204).send()
       })
+    // 将牌局、历史和命盘服务交给任务队列，用于校验输入和保存结果。
     const jobs = createJobQueue(transaction, sessions.commandKey, createJobResources(sessions, history, reading, charts),
       sessions.now, admitInterpretation)
+    // 用 IP 的 HMAC 作为来源限流标识，避免在计费表中存储明文 IP。
     const sourceKey = (ip: string) => createHmac('sha256', sessions.commandKey).update('night-ferry:model-source:v1\0').update(ip).digest('hex')
     api.post<{ Body: Static<typeof routes.interpret.schema.body> }>(
       apiPrefix + routes.interpret.path, {schema:routes.interpret.schema}, async (request, reply) => {
@@ -269,10 +298,12 @@ export function buildApi({ catalog, identity, sessions, readingContent, log, gra
           signal?.throwIfAborted()
           return job
         })
+        // 仅在启用结算等待的合读请求中处理尚未结算的分组任务。
         if (shortSettlementWaitMs === undefined || request.body.purpose !== 'final') {
           const job = await enqueue()
           return reply.code(202).send({ jobId: job.jobId })
         }
+        // 断开连接时中止等待，并在入队事务的检查点检测取消信号。
         const disconnected = new AbortController()
         const abort = () => disconnected.abort()
         reply.raw.once('close', abort)
@@ -308,10 +339,12 @@ export function buildApi({ catalog, identity, sessions, readingContent, log, gra
         request.headers['idempotency-key'] as string, sourceKey(request.ip)))
       return job.status === 'complete' ? reply.code(200).send(job) : reply.code(202).send({jobId:job.jobId})
     })
+    // 用 attempt:sequence 续传事件。当前没有新事件时，followEvents 等待 300ms 再查。
     api.get<{ Params: {id:string} }>(apiPrefix + routes.events.path, {schema:routes.events.schema}, async (request, reply) => {
       const cursor = request.headers['last-event-id'] as string | undefined
       const read = (after?: string) => transaction(async tx =>
         jobs.readEvents(tx, await lockRequestActor(tx, request), request.params.id, after))
+      // 在写入 SSE 响应头之前读取首个事件页，以便正常返回鉴权或游标错误。
       const first = await read(cursor)
       const controller = new AbortController()
       reply.raw.once('close', () => controller.abort())
@@ -321,6 +354,7 @@ export function buildApi({ catalog, identity, sessions, readingContent, log, gra
           yield 'id: ' + id + '\nevent: ' + event.type + '\ndata: ' + JSON.stringify(event) + '\n\n'
         }
       }
+      // X-Accel-Buffering: no 告诉 Nginx 不要缓冲 SSE；连接关闭时 abort 轮询循环。
       return reply.type('text/event-stream').header('X-Accel-Buffering','no').send(Readable.from(stream()))
     })
     api.delete<{ Params: { id: string }; Body: Static<typeof routes.deleteReading.schema.body> }>(
@@ -332,6 +366,7 @@ export function buildApi({ catalog, identity, sessions, readingContent, log, gra
         }))
         return reply.code(204).send()
       })
+    /** 仅为账号尝试归档，并通过响应头告知客户端是否保存成功。 */
     async function archiveAccount(tx: Tx, actor: Actor, id: string, reply: FastifyReply) {
       if (actor.kind === 'account') {
         const { saved } = await history!.tryArchive(tx, actor, id)

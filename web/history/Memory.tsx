@@ -1,3 +1,9 @@
+/**
+ * 记忆记录与暂停控制。
+ *
+ * 本地记忆在浏览器中匹配和展示。同步到账号的记忆由服务端根据触发条件筛选。
+ */
+
 import { useEffect, useState, type FormEvent } from 'react'
 import { validTrigger, type Memory as MemoryBody, type MemoryView } from '../../contracts/privacy.js'
 import { errorText, pathId, request, type Actor } from '../api.js'
@@ -6,6 +12,7 @@ import { createPrivateStorage } from '../storage/private.js'
 const storage = createPrivateStorage()
 type Entry = MemoryView & { synced: boolean }
 
+/** 合并展示本地和已同步的记忆。新建时默认仅保存在本机。 */
 export function Memory({ actor }: { actor: Actor }) {
   const [entries, setEntries] = useState<Entry[]>([])
   const [reload, setReload] = useState(0)

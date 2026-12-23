@@ -1,3 +1,5 @@
+/** 使用本地牌图和模拟解读事件，检查等待、接话与合读时的阅读界面。 */
+
 import { expect, test, type Route } from '@playwright/test'
 import { groupedReading } from './fixtures.js'
 

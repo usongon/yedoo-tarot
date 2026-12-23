@@ -1,3 +1,9 @@
+/**
+ * 八字命盘持久化与生命周期。
+ *
+ * 创建派生 ChartView、保存/恢复/更正、初读封存（sealInitial）、fork 与游客 receipt 提升；所有版本与所有权栅栏都在事务内完成。
+ */
+
 import { canReadJobResult } from '../jobs/visibility.js'
 import { createHash, randomUUID, timingSafeEqual } from 'node:crypto'
 import { Value } from '@sinclair/typebox/value'

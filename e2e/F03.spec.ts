@@ -1,3 +1,5 @@
+/** 检查游客历史与手记隔离、登录后的显式转入和登出后的账号隔离。 */
+
 import { expect, test, type Page } from '@playwright/test'
 import { createCatalog } from '../contracts/catalog.js'
 

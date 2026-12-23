@@ -1,3 +1,9 @@
+/**
+ * 登录/绑定验证码挑战。
+ *
+ * 规范化邮箱或手机号，在冷却期和配额检查通过后生成验证码，保存摘要供验证，并在投递失败时停用挑战。
+ */
+
 import { createHmac, randomInt, randomUUID, timingSafeEqual } from 'node:crypto'
 import type { RowDataPacket } from 'mysql2/promise'
 import type { Tx } from '../../db/client.js'

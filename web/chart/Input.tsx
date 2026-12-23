@@ -1,3 +1,9 @@
+/**
+ * 八字出生信息表单。
+ *
+ * 采集公历/农历、日期、时辰与性别；调用 `/charts/calendar` 做换算，处理闰月与输入校验。
+ */
+
 import { useRef, useState, type FormEvent } from 'react'
 import type { BirthDate, BirthInput } from '../../contracts/models.js'
 import { ChartRequestError, chartRequest } from './request.js'

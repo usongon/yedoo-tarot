@@ -1,3 +1,5 @@
+/** 验证命令摘要的稳定性，以及本地 MySQL 上的并发重放、回滚和结果引用检查。 */
+
 import { expect, test } from 'vitest'
 import type { RowDataPacket } from 'mysql2/promise'
 import { commandDigest, connectLocal, once, transactionOn, type Command } from '../db/client.js'

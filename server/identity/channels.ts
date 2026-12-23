@@ -1,3 +1,9 @@
+/**
+ * 身份通道抽象与目标规范化。
+ *
+ * 定义投递接口，规范化邮箱地址，并校验带 +86 前缀的手机号码。
+ */
+
 export type Channel = 'email' | 'sms'
 
 export interface Delivery {

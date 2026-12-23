@@ -1,3 +1,9 @@
+/**
+ * “我的”页面中的基础解读与追问余额。
+ *
+ * 页面重新获得焦点时复核会话，身份变化时由父组件切换身份。
+ */
+
 import { useEffect, useEffectEvent, useState } from 'react'
 import type { GrantView } from '../../contracts/grants.js'
 import { request, type Actor } from '../api.js'

@@ -1,3 +1,9 @@
+/**
+ * 八字计算规则与算法版本快照。
+ *
+ * 固定历法库版本、东八区偏移、子时换日和起运规则，便于识别历史命盘采用的算法。
+ */
+
 // Beijing civil time is a fixed UTC+08:00 offset, including historical dates.
 export const CURRENT_RULES = Object.freeze({
   id: 'beijing-civil-v1',

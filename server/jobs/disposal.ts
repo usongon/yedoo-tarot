@@ -1,3 +1,9 @@
+/**
+ * 解读任务的释放与作废。
+ *
+ * 牌局推进、关闭或资源被删除时，清理相关任务内容与事件。已派发的调用仍可能需要结算。
+ */
+
 import type { RowDataPacket } from 'mysql2/promise'
 import type { Tx } from '../../db/client.js'
 import { makeActor, type Actor } from '../identity/session.js'
@@ -67,6 +73,12 @@ export async function closeReadingJobs(tx: Tx, actor: Actor, readingId: string) 
   for (const hold of holds) await release(tx, hold.hold_id)
 }
 
+/**
+ * 当资源推进到新版本时，作废旧版本尚未完成的任务。
+ *
+ * 保留已完成的任务。作废其他任务时清除内容与事件，释放追问预占，按剩余调用次数缩减基础预占。
+ * awaitShortInvoice 为已派发的分组任务保留结算时间，实际等待由合读入队流程处理。
+ */
 export async function disposeSupersededJobs(tx: Tx, actor: Actor, resource: ResourceRef, version: number, remainingCalls?: number, awaitShortInvoice = false) {
   await lockActor(tx, actor)
   const [rows] = await tx.execute<RowDataPacket[]>(`SELECT * FROM interpretation_jobs

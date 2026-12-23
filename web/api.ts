@@ -1,3 +1,9 @@
+/**
+ * 前端 JSON API 客户端。
+ *
+ * 封装同源请求、幂等键复用和错误提示。解读事件流由 web/table/stream.ts 处理。
+ */
+
 import type { Catalog, SpreadId } from '../contracts/catalog.js'
 import type {
   SessionView,
@@ -49,11 +55,19 @@ type Command<K extends keyof Commands> = { kind: K } & (K extends
   ? { id: string }
   : {}) &
   (Commands[K][0] extends undefined ? {} : { body: Commands[K][0] })
+/** 牌桌客户端支持的命令，按 kind 区分请求参数和响应类型。 */
 export type PublicCommand = {
   [K in keyof Commands]: Command<K>
 }[keyof Commands]
+/** 任一公开命令的成功响应联合类型。 */
 export type PublicResponse = Commands[keyof Commands][1]
 const retryKeys = new Map<string, string>()
+/**
+ * 发送一个 JSON API 命令。
+ *
+ * 除创建游客会话外，POST 请求都附带幂等键。调用方指定的键优先。
+ * 默认键缓存在内存中。关闭、重试、翻牌、重洗、非追问解读和不带回答的回合还会尝试跨刷新复用。
+ */
 export async function api<C extends PublicCommand>(
   command: C,
   onHistory?: (message: string) => void,
@@ -100,6 +114,7 @@ export async function api<C extends PublicCommand>(
     Array.from(new Uint8Array(commandHash), (v) =>
       v.toString(16).padStart(2, '0'),
     ).join('')
+  // 用序列化命令的 SHA-256 摘要索引重试键，幂等键本身通过请求头发送。
   if (post && command.kind !== 'guest') {
     let saved: string | null = null
     try {
@@ -125,6 +140,7 @@ export async function api<C extends PublicCommand>(
   const response = await fetch('/api/v1/' + path, init)
   const data =
     response.ok && response.status !== 204 ? await response.json() : null
+  // 响应状态小于 500 时清理缓存。网络异常或 5xx 时保留重试键。
   if (post && response.status < 500) {
     retryKeys.delete(signature)
     try {
@@ -171,6 +187,10 @@ const statusMessage: Record<number, string> = {
   503: '服务暂时不可用，请稍后再试。',
 }
 
+/**
+ * 通用 JSON 请求封装，由调用方传入相对路径、方法和可选幂等键。
+ * 无内容的 204 响应返回 null。
+ */
 export async function request<T>(
   path: string,
   options: { method?: 'POST' | 'PATCH' | 'DELETE'; body?: unknown; key?: string; signal?: AbortSignal } = {},
@@ -197,6 +217,7 @@ export const pathId = encodeURIComponent
 export const errorText = (error: unknown) =>
   error instanceof Error ? error.message : '连接失败，请重试。'
 
+/** 身份切换/登出时清空本标签页的重试键与 night-ferry.* 临时状态；不删除持久化 IndexedDB。 */
 export function clearSessionCache() {
   retryKeys.clear()
   try {

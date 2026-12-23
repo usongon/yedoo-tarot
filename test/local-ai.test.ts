@@ -1,3 +1,5 @@
+/** 验证本地预览可以抽牌，同时禁用解读和兑换。 */
+
 import { expect, it } from 'vitest'
 import { randomUUID } from 'node:crypto'
 import type { RowDataPacket } from 'mysql2/promise'

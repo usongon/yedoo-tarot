@@ -1,3 +1,5 @@
+/** 同一身份在同一上海日只能抽一次，清除牌面也不能重新领取。 */
+
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import type { RowDataPacket } from 'mysql2/promise'
 import { expect, test } from 'vitest'

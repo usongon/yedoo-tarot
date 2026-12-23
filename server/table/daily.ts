@@ -1,3 +1,9 @@
+/**
+ * 每日一牌服务。
+ *
+ * 按 Asia/Shanghai 日期锁定每日 claim，重复领取返回已有结果；首次领取内部创建单张会话并 direct reveal，撤回走 erasure。
+ */
+
 import { randomUUID } from 'node:crypto'
 import type { RowDataPacket } from 'mysql2/promise'
 import type { Catalog } from '../../contracts/catalog.js'
@@ -14,6 +20,7 @@ const dayFormatter = new Intl.DateTimeFormat('sv-SE', {
   timeZone: 'Asia/Shanghai', calendar: 'iso8601', numberingSystem: 'latn',
 })
 
+/** 把时间格式化为上海日的 ISO 日期（YYYY-MM-DD）；每日一牌的所有跨日判断都以此为准。 */
 export function shanghaiDay(now: Date): string {
   return dayFormatter.format(now)
 }
@@ -29,10 +36,17 @@ interface ClaimRow extends RowDataPacket {
   face: Extract<DailyView, { face: object }>['face'] | null
 }
 
+/** 删除早于今天的 daily_claims；由 Worker 的周期清理调用，不写用户擦除墓碑。 */
 export async function cleanupDaily(tx: Tx, now: Date): Promise<void> {
   await tx.execute('DELETE FROM daily_claims WHERE shanghai_day < ?', [shanghaiDay(now)])
 }
 
+/**
+ * 创建每日一牌服务。
+ *
+ * 同一 actor 的领取按上海日串行化；首次领取先预留 daily_claims，再复用单张牌阵与 direct reveal。
+ * clearDaily 擦除关联牌局，但保留当天已领取的记录。keepFace 决定是否另存牌面。
+ */
 export function createDailyService(
   catalog: Catalog,
   sessions: ReturnType<typeof createSessionService>,

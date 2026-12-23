@@ -1,3 +1,9 @@
+/**
+ * Playwright 浏览器测试配置。
+ *
+ * 启动独立的 Vite 测试服务。浏览器通道默认使用 Chrome，可通过 PW_CHANNEL 覆盖。
+ */
+
 import { defineConfig } from '@playwright/test'
 export default defineConfig({
   testDir: './e2e',

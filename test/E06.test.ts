@@ -1,3 +1,5 @@
+/** 验证离线评测使用模拟响应，并拒绝联网模式与超出范围的模型输入。 */
+
 import { describe, expect, it, vi } from 'vitest'
 import { evaluate, type EvaluationCase } from '../tools/eval.js'
 import { calculate } from '../server/chart/calendar.js'

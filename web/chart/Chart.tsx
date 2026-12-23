@@ -1,3 +1,9 @@
+/**
+ * 八字命盘的可视化展示。
+ *
+ * 将命盘四柱、五行与大运信息渲染成可读的表格/说明；不负责计算和持久化。
+ */
+
 import { chartGuide } from '../../contracts/chart-guide.js'
 import type { ChartView } from '../../contracts/models.js'
 

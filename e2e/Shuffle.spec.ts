@@ -1,3 +1,5 @@
+/** 使用本地抽牌服务验证拖动、点选、键盘操作以及重洗取消、失败与成功后的状态。 */
+
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import type { ReadingView, SessionView } from '../contracts/models.js'
 

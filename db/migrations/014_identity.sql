@@ -1,3 +1,6 @@
+-- 登录目标与验证码挑战。
+-- identity_destinations 记录登录目标、账号和冷却时间。挑战记录绑定目标和用途，使用摘要核对验证码。
+
 CREATE TABLE IF NOT EXISTS identity_destinations (
   channel ENUM('email', 'sms') NOT NULL,
   destination VARBINARY(254) NOT NULL,

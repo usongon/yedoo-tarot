@@ -1,3 +1,5 @@
+/** 验证洗牌结果可复现、选牌标识不暴露牌面，以及会话替换和过期行为。 */
+
 import { expect, test } from 'vitest'
 import { buildApi } from '../apps/api.js'
 import { createCatalog } from '../contracts/catalog.js'

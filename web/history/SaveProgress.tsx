@@ -1,3 +1,9 @@
+/**
+ * 牌局进度保存与临时分支确认。
+ *
+ * 根据自动保存设置保存当前进度，或先展示临时分支预览，等用户确认后再保存。
+ */
+
 import { useEffect, useState } from 'react'
 import type { ReadingView } from '../../contracts/models.js'
 import { errorText, pathId, request, type Actor } from '../api.js'

@@ -1,3 +1,9 @@
+/**
+ * 阿里云 DirectMail / SMS 投递适配。
+ *
+ * 校验投递目标与验证码，构造邮件或短信并检查服务商响应。上层负责在投递失败后停用挑战。
+ */
+
 import { createRequire } from 'node:module'
 import { debuglog } from 'node:util'
 import { RuntimeOptions } from '@darabonba/typescript'

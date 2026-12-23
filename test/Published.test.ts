@@ -1,3 +1,5 @@
+/** 核对牌面元数据、图片尺寸与版本限制，以及重定向和访问限流。 */
+
 import { existsSync, readFileSync } from 'node:fs'
 import { expect, test, vi } from 'vitest'
 import { buildApi } from '../apps/api.js'

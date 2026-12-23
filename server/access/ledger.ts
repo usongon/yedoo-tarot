@@ -1,3 +1,9 @@
+/**
+ * 成本策略与额度账本。
+ *
+ * 汇总实际费用与预占成本，记录预警，处理调用结算、预占释放和剩余调用次数调整。
+ */
+
 import type { ResultSetHeader, RowDataPacket } from 'mysql2/promise'
 import type { Tx } from '../../db/client.js'
 
@@ -47,6 +53,7 @@ export interface CostPolicy extends RowDataPacket {
   in_flight_limit: number
 }
 
+/** 准入/结算被策略拒绝的错误；409/410/429 分别表示竞争、授权失效、限流或额度不足。 */
 export class AdmissionError extends Error {
   constructor(readonly statusCode: 409 | 410 | 429) {
     super(statusCode === 429 ? 'Model capacity unavailable' : 'Model request unavailable')
@@ -147,6 +154,7 @@ export async function trim(tx: Tx, holdId: string, remainingCalls: number) {
     [remainingCalls, holdId])
 }
 
+/** 费用未知时不能传 actual，成功或失败时必须传实际费用。只有成功时才能附带可扣次的 resultId。 */
 export interface Outcome {
   holdId: string
   attemptId: string
@@ -157,6 +165,7 @@ export interface Outcome {
   resultId?: string
 }
 
+/** userCompleted 表示这笔预占是否已为对应结果扣次，模型调用本身的费用单独记账。 */
 export interface LedgerResult {
   userCompleted: boolean
   resultId?: string
@@ -166,6 +175,12 @@ function ledgerResult(resultId: string | null): LedgerResult {
   return resultId === null ? { userCompleted: false } : { userCompleted: true, resultId }
 }
 
+/**
+ * 结算一次 attempt 并推进额度账本。
+ *
+ * 按 attemptId 查找已有结算，重复提交必须与原状态、费用和结果一致。
+ * 同一资源的同一结果最多扣一次额度。费用未知时保留待核对状态，实际费用超报价时暂停策略。
+ */
 export async function settle(tx: Tx, outcome: Outcome): Promise<LedgerResult> {
   const { holdId, attemptId, status, actual, resultId } = outcome
   if (status === 'unknown' ? actual !== undefined : typeof actual !== 'bigint' || actual < 0n || actual > maxAttemptCost) {

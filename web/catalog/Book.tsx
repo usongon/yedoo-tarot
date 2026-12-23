@@ -1,4 +1,11 @@
+/**
+ * 牌册与已发布牌面渲染。
+ *
+ * 解析 published 卡片/图片路径、牌面正逆位与缩放查看；图片大小与阅读鉴权由发布文件和服务端决定。
+ */
+
 import React, { useEffect, useRef, useState } from 'react'
+/** 前端渲染所需的已发布牌面视图：id/name/正逆位文案/牌义线索与可选图片路径。 */
 export interface PublishedCard {
   id: string
   name: string
@@ -151,6 +158,7 @@ const groups = [
   ['pentacles', '星币'],
 ] as const
 
+/** 按发布数据的顺序列出牌面，支持分组筛选。图片加载失败时保留文字并允许重试。 */
 export function Book({ cards, failed, loading, retry }: {
   cards: PublishedCard[]
   failed: boolean

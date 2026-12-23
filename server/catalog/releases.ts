@@ -1,3 +1,9 @@
+/**
+ * 已加载 release 集合的内容解析器。
+ *
+ * 按版本索引已加载的发布内容，为牌局提供牌面数据，并支持按版本查询完整发布对象。
+ */
+
 import type { ReadingContentResolver } from '../table/reveal.js'
 import type { Release } from './load.js'
 

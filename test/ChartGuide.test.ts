@@ -1,3 +1,5 @@
+/** 核对大运起止边界、相邻阶段选取和缺少可靠参照时的提示。 */
+
 import { expect, test } from 'vitest'
 import { chartGuide } from '../contracts/chart-guide.js'
 import { calculate } from '../server/chart/calendar.js'

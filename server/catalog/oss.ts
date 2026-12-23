@@ -1,3 +1,9 @@
+/**
+ * 可选 OSS 图片投递。
+ *
+ * 为已批准的发布图片生成短期 V4 GET URL；只处理静态牌图，不接收或存储用户数据。
+ */
+
 import OSS from 'ali-oss'
 import { releaseName } from './releases.js'
 import type { PublishedDelivery } from './routes.js'

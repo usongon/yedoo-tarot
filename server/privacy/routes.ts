@@ -1,3 +1,9 @@
+/**
+ * 手记与记忆路由安装。
+ *
+ * 注册手记和记忆的读写、删除、引用、暂停及展示确认路由。创建时校验幂等键，编辑时校验版本。
+ */
+
 import type { Static, TSchema } from '@sinclair/typebox'
 import type { FastifyInstance } from 'fastify'
 import type { Journal, Memory } from '../../contracts/privacy.js'

@@ -1,3 +1,7 @@
+/**
+ * 历史快照、游客 receipt、保存与提升（promote）的共享契约。
+ */
+
 import { Type, type Static } from '@sinclair/typebox'
 import { TypeCompiler } from '@sinclair/typebox/compiler'
 import { ChartViewSchema, ReadingRecoveryViewSchema, isReadingView } from './models.js'

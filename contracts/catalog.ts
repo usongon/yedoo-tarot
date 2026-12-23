@@ -1,3 +1,7 @@
+/**
+ * 公共目录契约：牌阵、牌面元数据、版本集合与 catalog 完整性校验。
+ */
+
 import { Type, type Static } from '@sinclair/typebox'
 import { TypeCompiler } from '@sinclair/typebox/compiler'
 

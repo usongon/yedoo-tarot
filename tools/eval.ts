@@ -1,3 +1,9 @@
+/**
+ * 离线模型输出评测。
+ *
+ * 对已有样本/离线输出执行确定性的结构、引用与投影检查，不调用模型。
+ */
+
 import { readFileSync, statSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'

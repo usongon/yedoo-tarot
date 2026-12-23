@@ -1,3 +1,5 @@
+/** 检查已有初读的找回、过期提示与确认写回，避免恢复时重复发起解读。 */
+
 import { expect, test, type Page } from '@playwright/test'
 import { createCatalog } from '../contracts/catalog.js'
 import type { ChartView } from '../contracts/models.js'

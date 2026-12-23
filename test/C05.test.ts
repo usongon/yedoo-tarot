@@ -1,3 +1,5 @@
+/** 验证邮箱和短信登录、绑定、投递失败处理及生产投递通道限制。 */
+
 import { createRequire } from 'node:module'
 import { expect, test, vi } from 'vitest'
 import { buildApi } from '../apps/api.js'

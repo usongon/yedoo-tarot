@@ -1,3 +1,9 @@
+/**
+ * 已发布目录与牌图路由。
+ *
+ * 负责公开的 cards JSON、小图、可选 OSS 302、大图鉴权与图片限流；不是 `/api/v1` 下的 JSON API。
+ */
+
 import { readFile } from 'node:fs/promises'
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import { IdentityError } from '../identity/guard.js'

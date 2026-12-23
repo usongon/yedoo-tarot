@@ -1,3 +1,9 @@
+/**
+ * 临时/私密 reading 与 fork 管理。
+ *
+ * 管理私密牌局的预览和保存，记录临时分支来源。另提供命盘初读的选择和版本检查。
+ */
+
 import { lockActor } from '../identity/guard.js'
 import { randomUUID, timingSafeEqual } from 'node:crypto'
 import type { RowDataPacket } from 'mysql2/promise'
@@ -12,8 +18,10 @@ import type { createReadingService } from '../table/reveal.js'
 import type { createSessionService } from '../table/session.js'
 import { getContinuation, getSaved, saveSnapshot, type Continuation } from './snapshots.js'
 
+/** 未保存的临时 reading/chart 的默认过期时间（24 小时）；测试可用注入时钟验证。 */
 export const temporaryLifetime = 24 * 60 * 60 * 1000
 
+/** 从已保存快照派生出的临时分支描述；sourceId/sourceVersion 指回原资源，用于合并与擦除范围。 */
 export interface TemporaryCopy {
   id: string
   sourceId: string
@@ -22,6 +30,7 @@ export interface TemporaryCopy {
   expiresAt: number
 }
 
+/** 复制快照并分配新 ID，保留来源 ID 与版本。塔罗分支还会移除原回执。 */
 export function branch(source: Snapshot, now: Date): TemporaryCopy {
   const id = randomUUID()
   const snapshot = structuredClone(source)
@@ -37,6 +46,7 @@ export function branch(source: Snapshot, now: Date): TemporaryCopy {
   return { id, sourceId, sourceVersion: snapshot.original.reading.version, snapshot, expiresAt }
 }
 
+/** 把 reading 标记为不归档的私密副本（history_private）；幂等写入。 */
 export async function markPrivate(tx: Tx, id: string): Promise<void> {
   await tx.execute(`
     INSERT INTO history_private (reading_id) VALUES (?)
@@ -44,6 +54,7 @@ export async function markPrivate(tx: Tx, id: string): Promise<void> {
   `, [id])
 }
 
+/** 核验牌局归属后，锁定并检查 history_private 中的标记。 */
 export async function isPrivate(tx: Tx, actor: Actor, id: string): Promise<boolean> {
   await assertOwner(tx, actor, { kind: 'reading', id })
   const [[row]] = await tx.execute<RowDataPacket[]>(
@@ -57,18 +68,26 @@ interface ForkRow extends RowDataPacket {
   source_version: number
 }
 
+/** 读取临时分支的来源、版本及游客确认状态。没有分支记录时返回 undefined。 */
 export async function getFork(tx: Tx, id: string) {
   const [[row]] = await tx.execute<ForkRow[]>(
     'SELECT source_id, source_version, guest_confirmed FROM history_temporary WHERE reading_id = ?', [id])
   return row
 }
 
+/** 锁定 actor_resources 中的牌局版本，缺失或版本不一致时返回 409。 */
 export async function assertReadingVersion(tx: Tx, id: string, version: number) {
   const [[resource]] = await tx.execute<RowDataPacket[]>(
     "SELECT version FROM actor_resources WHERE kind = 'reading' AND id = ? FOR UPDATE", [id])
   if (resource?.version !== version) throw new SessionError(409)
 }
 
+/**
+ * 创建临时副本/私密分支服务。
+ *
+ * privateCopy 从快照派生临时牌局。preview 提供确认凭据，promote 复核版本后保存。
+ * 游客获得新的回执，账号分支则写回来源牌局。
+ */
 export function createTemporaryHistory(
   readings: ReturnType<typeof createReadingService>,
   resolveChoices: ReturnType<typeof createSessionService>['resolveChoices'],

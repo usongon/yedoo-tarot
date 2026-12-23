@@ -1,3 +1,9 @@
+/**
+ * 解读任务的上下文准备与结果保存。
+ *
+ * 为牌局和命盘提供统一的资源检查、输出校验和结果保存接口。
+ */
+
 import type { RowDataPacket } from 'mysql2/promise'
 import { Value } from '@sinclair/typebox/value'
 import { CompletedTextSchema, type ChartFields, type CompletedText, type JobInput,
@@ -33,6 +39,12 @@ export type JobContext =
 
 const emptyContext = (): AllowedContext => ({ quotes: [], memories: [] })
 
+/**
+ * 创建任务资源端口（inspect / validateOutput / materialize）。
+ *
+ * inspect 在入队、派发和输出时复查资源状态，仅在派发阶段收集适用的手记和记忆。
+ * validateOutput 复核派发时的授权来源，materialize 将完成的解读写回牌局或命盘。
+ */
 export function createJobResources(
   deps: SessionDeps,
   history: ReturnType<typeof createHistoryService>,

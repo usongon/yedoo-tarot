@@ -1,3 +1,6 @@
+-- 体验码与管理员。
+-- grant_admins 标注可管理授权码的 actor；model_grants 只存代码摘要和尾号、归属、额度与生命周期，不存明文体验码。
+
 CREATE TABLE IF NOT EXISTS grant_admins (
   actor_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY,
   FOREIGN KEY (actor_id) REFERENCES actors(id)

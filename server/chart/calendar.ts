@@ -1,3 +1,9 @@
+/**
+ * 八字历法转换与命盘计算。
+ *
+ * 使用本地 `lunar-javascript` 规则做公历/农历换算、节气和四柱/大运计算；不访问网络，输入越界会抛 RangeError。
+ */
+
 import { createRequire } from 'node:module'
 import { TypeCompiler } from '@sinclair/typebox/compiler'
 

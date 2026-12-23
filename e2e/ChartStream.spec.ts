@@ -1,3 +1,5 @@
+/** 模拟分段事件，检查初读和追问的逐段显示以及失败后重试原任务。 */
+
 import { createServer, type ServerResponse } from 'node:http'
 import { once } from 'node:events'
 import { expect, test } from '@playwright/test'

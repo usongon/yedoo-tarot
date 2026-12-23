@@ -1,3 +1,5 @@
+/** 验证兑换码归属、到期检查以及停用时对权限和归属变化的复核。 */
+
 import { expect, test } from 'vitest'
 import { buildApi } from '../apps/api.js'
 import { createCatalog } from '../contracts/catalog.js'

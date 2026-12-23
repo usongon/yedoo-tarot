@@ -1,3 +1,9 @@
+/**
+ * 牌堆/选牌交互组件。
+ *
+ * 负责牌堆滚动、交互选牌与洗牌动画。牌序和牌面由服务端确定。
+ */
+
 import React, { useId, useLayoutEffect, useRef, useState } from 'react'
 
 type ShufflePhase = 'gather' | 'interleave' | 'redeal' | 'restore'
@@ -12,6 +18,12 @@ function openingCard(sessionId: string, length: number) {
   return margin + ((hash >>> 0) % Math.max(1, length - 2 * margin))
 }
 
+/**
+ * 洗牌/选牌交互层。
+ *
+ * 组件维护用户选择的顺序。重洗时通过 onShuffle 请求新牌堆，
+ * 翻牌时通过 onReveal 传出选择标识、是否自动补齐以及是否直接合读。
+ */
 export function Picker({
   sessionId,
   ids,

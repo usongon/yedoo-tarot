@@ -1,3 +1,9 @@
+/**
+ * 手记源与引用授权底层操作。
+ *
+ * 维护 privacy_sources 版本/正文与 scope，提供行锁、scope 校验、引用失效（bump grant revision）等原语。
+ */
+
 import { randomUUID } from 'node:crypto'
 import type { RowDataPacket } from 'mysql2/promise'
 import { validTrigger, type Journal, type JournalView, type Memory, type MemoryView, type TurnTarget } from '../../contracts/privacy.js'
@@ -8,6 +14,7 @@ import type { Actor } from '../identity/session.js'
 import { SessionError } from '../table/errors.js'
 import { loadReading } from '../table/turn.js'
 
+/** 隐私来源类型：账号手记、账号记忆、游客/本地手记（仅以 marker 或本地 id 存在）。 */
 export type SourceKind = 'journal' | 'memory' | 'local-journal'
 type Bodies = { journal: Journal; memory: Memory }
 type Views = { journal: JournalView; memory: MemoryView }
@@ -18,8 +25,10 @@ export interface SourceRow extends RowDataPacket {
   consumed: number
 }
 
+/** 隐私操作复用身份行锁，与同一身份的其他加锁操作串行执行。 */
 export const lockPrivacy = lockActor
 
+/** 确认 target 仍属于当前 actor、未过期且 turn/version 一致；返回 reading/chart 快照元数据。 */
 export async function activeTarget(tx: Tx, actor: Actor, { target, turn }: TurnTarget, now: () => number) {
   if (target.kind === 'chart') {
     await assertOwner(tx, actor, target)
@@ -41,6 +50,7 @@ export async function activeTarget(tx: Tx, actor: Actor, { target, turn }: TurnT
   return { ...row, private: false }
 }
 
+/** 校验 journal/memory 的 scope 可见且未被移除（个人 scope 无需资源检查）。 */
 export async function scopeAllowed(tx: Tx, actor: Actor, scope: Journal['scope'] | Memory['scope'], now = Date.now) {
   if (scope.kind !== 'personal') {
     await assertOwner(tx, actor, scope)
@@ -54,6 +64,7 @@ export async function scopeAllowed(tx: Tx, actor: Actor, scope: Journal['scope']
   }
 }
 
+/** 按 actor+kind+id 读取 privacy_sources 行；body 为 NULL 表示已擦除的墓碑内容。 */
 export async function sourceRow(tx: Tx, actor: Actor, kind: SourceKind, id: string) {
   const [[row]] = await tx.execute<SourceRow[]>(`
     SELECT CONVERT(id USING ascii) AS id, version, body, consumed
@@ -62,6 +73,7 @@ export async function sourceRow(tx: Tx, actor: Actor, kind: SourceKind, id: stri
   return row
 }
 
+/** 删除/失效某个来源时清空所有包含它的 turn 引用，并递增 grant_revision，迫使下一次重新确认。 */
 export async function invalidateQuotes(tx: Tx, actor: Actor, id: string, local: boolean) {
   // The revision and grant cover the entire approved set.
   await tx.execute(`
@@ -72,6 +84,7 @@ export async function invalidateQuotes(tx: Tx, actor: Actor, id: string, local: 
   `, [actor.id, local, id, id])
 }
 
+/** 创建 journal/memory 的来源读写器；写操作要求 account actor，先锁隐私域再按版本更新。 */
 export function createSourceStore(tx: Tx, now: () => number) {
   function account(actor: Actor) {
     if (actor.kind !== 'account') throw new IdentityError(404)

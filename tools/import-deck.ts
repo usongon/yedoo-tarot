@@ -1,3 +1,9 @@
+/**
+ * 从 Markdown 牌组登记表导入卡牌元数据。
+ *
+ * 解析登记表后生成 JSON 清单，供后续牌组校验使用。
+ */
+
 import { readFile, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'

@@ -1,3 +1,9 @@
+/**
+ * 按 migrations 清单顺序，在数据库命名锁内执行可重复运行的迁移。
+ *
+ * 每次运行都检查兼容性补丁并执行建表语句。返回本次判定有变更的文件数。
+ */
+
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'

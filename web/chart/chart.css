@@ -1,3 +1,7 @@
+/*
+ * 八字命盘局部样式：出生信息表单、四柱/五行/大运表与阅读卡片。
+ */
+
 .chart-desk {
   margin-inline: auto;
   --chart-panel: #081d27f5;

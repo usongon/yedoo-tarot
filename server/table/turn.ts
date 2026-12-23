@@ -1,3 +1,9 @@
+/**
+ * reading 的回合推进与读取。
+ *
+ * 根据回合标识和版本检查并发操作，记录翻牌进度、回答和更正关系。
+ */
+
 import { lockActor } from '../identity/guard.js'
 import { randomUUID } from 'node:crypto'
 import type { RowDataPacket } from 'mysql2/promise'
@@ -10,6 +16,7 @@ import { disposeSupersededJobs } from '../jobs/disposal.js'
 import { SessionError } from './errors.js'
 import { publicReading, type PrivateReading } from './view.js'
 
+/** 存入 table_readings.snapshot 的完整牌面与可选解读记录，对外展示时再筛选可见内容。 */
 export type ReadingSnapshot = Omit<PrivateReading, 'id' | 'version' | 'turn' | 'currentJobId' | 'ownerId'> & {
   interpretations?: ReadingInterpretation[]
 }
@@ -54,6 +61,11 @@ function project(row: ReadingRow, actor: Actor) {
   }, row.shown)
 }
 
+/**
+ * 锁定并读取当前 actor 的 reading。
+ *
+ * 所有权检查先于行锁；过期 reading 统一 410，读取后由调用方按需要验证 revision/current_turn。
+ */
 export async function loadReading(tx: Tx, actor: Actor, id: string, now: () => number): Promise<ReadingRow> {
   if (!/^[0-9a-f-]{36}$/.test(id)) throw new IdentityError(404)
   await assertOwner(tx, actor, { kind: 'reading', id })
@@ -63,6 +75,12 @@ export async function loadReading(tx: Tx, actor: Actor, id: string, now: () => n
   return row
 }
 
+/**
+ * 创建回合服务。
+ *
+ * advance 在同一事务内检查幂等性、递增版本、更新回合标识、保存回答及更正关系，并作废旧任务。
+ * `getReading` 负责把公开 reading 与当前可见的 answers/interpretations 组合起来。
+ */
 export function createTurnService(commandKey: Buffer, now: () => number) {
   async function getReading(tx: Tx, actor: Actor, id: string) {
     await lockActor(tx, actor)

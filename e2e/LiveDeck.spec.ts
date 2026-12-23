@@ -1,3 +1,5 @@
+/** 使用运行中的本机前端和 API 验证发布牌组在牌桌、每日一牌和牌册中的展示。 */
+
 import { expect, test, type Locator } from '@playwright/test'
 
 const origin = 'http://127.0.0.1:5173'

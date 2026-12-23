@@ -1,3 +1,9 @@
+/**
+ * 每日一牌页面。
+ *
+ * 领取/查看当日结果，处理跨上海日、已领取/未领取状态与撤回；撤回后同步擦除墓碑。
+ */
+
 import React, { useState, useRef, useEffect } from 'react'
 import type { Spread } from '../../contracts/catalog.js'
 import { usePublishedCards } from '../catalog/usePublishedCards.js'
@@ -20,6 +26,12 @@ function shanghaiDay(now = Date.now()) {
     day: '2-digit',
   }).format(new Date(now))
 }
+/**
+ * 每日一牌面板。
+ *
+ * 按上海日期发起领取。服务端可能返回完整牌局、仅保留的牌面或已领取标记。
+ * 撤回后通过 `/erasure` 同步本地墓碑。
+ */
 export function Daily({
   visible,
   actor,

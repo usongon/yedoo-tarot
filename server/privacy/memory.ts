@@ -1,3 +1,9 @@
+/**
+ * 隐私引用与记忆授权。
+ *
+ * 手记摘录需要按回合确认。账号记忆按触发条件、作用范围、有效期和暂停状态筛选。
+ */
+
 import { Value } from '@sinclair/typebox/value'
 
 import { randomUUID } from 'node:crypto'
@@ -11,9 +17,13 @@ import { SessionError } from '../table/errors.js'
 import { activeTarget, createSourceStore, invalidateQuotes, lockPrivacy, scopeAllowed, sourceRow, type SourceKind, type SourceRow } from './journal.js'
 
 export type TurnId = string
+/** 引用绑定来源类型、ID 和版本。按回合授权的手记摘录还可携带 grantId。 */
 export interface PrivacyRef { kind: SourceKind; id: string; version: number; grantId?: string }
+/** 一条已授权的上下文文本及其来源/可见事件 ID。 */
 export interface ContextLine { text: string; source: PrivacyRef; eventId?: string }
+/** 本轮允许进入模型的引用与记忆；由 collect 阶段按授权与可见性过滤后给出。 */
 export interface AllowedContext { quotes: ContextLine[]; memories: ContextLine[] }
+/** 解读分段关联的来源，供恢复和展示时检查可见性。 */
 export interface DerivedSegment { readonly references: readonly PrivacyRef[] }
 
 interface ConsentRow extends RowDataPacket { quotes: Quote[]; grant_id: string | null; grant_revision: number }
@@ -35,6 +45,12 @@ const activeDelivery = `SELECT d.event_id FROM interpretation_deliveries d JOIN 
   ON j.id = d.job_id AND j.attempt = d.attempt WHERE NOT j.disposed
     AND ${eligibleDelivery}`
 
+/**
+ * 创建隐私/记忆服务（绑定到调用方事务）。
+ *
+ * share 保存本轮摘录并推进授权版本，collect 筛选可用摘录与记忆。
+ * 一次性记忆通过事件预留，ackShown 记录已展示状态，避免重复使用。
+ */
 export function createPrivacyService(tx: Tx, now: () => number = Date.now) {
   const sources = createSourceStore(tx, now)
 

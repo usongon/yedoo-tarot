@@ -1,3 +1,9 @@
+/**
+ * 解读上下文与模型输入拼装。
+ *
+ * 按任务类型选取牌局或命盘信息、问题、历史解读和允许使用的摘录，生成模型请求内容。
+ */
+
 import { spread, type SpreadId } from '../../contracts/catalog.js'
 import type { Release } from '../catalog/load.js'
 import { usableInterpretations } from './prompts.js'
@@ -8,6 +14,7 @@ import { cleanChartText, completeChartExcerpt } from './chart-text.js'
 import type { JobContext } from '../jobs/recovery.js'
 import type { AllowedContext } from '../privacy/memory.js'
 
+/** 模型输入包含序列化的 payload，以及供输出校验使用的证据与来源映射。 */
 export interface ModelInput {
   stage: JobContext['purpose']
   payload: string
@@ -17,8 +24,15 @@ export interface ModelInput {
   tarot?: { openingGroups: string[] }
 }
 
+/** 按牌义版本查找发布内容。版本不匹配时跳过该版本的额外牌义文案。 */
 export type ResolveReaderRelease = (version: string) => Release | undefined
 
+/**
+ * 组装一次解读的模型输入。
+ *
+ * 调用方负责筛选可用的摘录和记忆。命盘初读不附带这些内容，其他场景用临时编号引用。
+ * 序列化时检查字符串与整体长度，缺少可引用的证据也会拒绝请求。
+ */
 export function makePrompt(job: JobContext, context: AllowedContext, resolveRelease?: ResolveReaderRelease): ModelInput {
   const evidence: ModelInput['evidence'] = new Map()
   const sources: ModelInput['sources'] = new Map()

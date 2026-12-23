@@ -1,3 +1,9 @@
+/**
+ * 历史与游客回执服务。
+ *
+ * 保存账号快照，签发和验证游客回执，并按原牌局的版本与选牌位置恢复进度。
+ */
+
 import { lockActor } from '../identity/guard.js'
 import { createCipheriv, createDecipheriv, createHmac, randomBytes, randomUUID } from 'node:crypto'
 import { TypeCompiler } from '@sinclair/typebox/compiler'
@@ -27,6 +33,12 @@ interface Claims extends Continuation {
 
 const cardValidator = TypeCompiler.Compile(CardViewSchema)
 
+/**
+ * 创建历史/回执服务。
+ *
+ * 游客回执将可见原文与加密凭据分开返回。凭据包含原文摘要、归属、版本和续读数据。
+ * 恢复时核对归属和原文，再用原版本的牌组及选牌位置重建牌局。
+ */
 export function createHistoryService(
   catalog: Catalog,
   sessions: ReturnType<typeof createSessionService>,

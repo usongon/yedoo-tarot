@@ -1,3 +1,9 @@
+/**
+ * 体验码兑换表单。
+ *
+ * 兑换成功后通知父组件刷新。发生换码冲突时查询剩余额度，说明当前能否换码。
+ */
+
 import React, { useRef, useState } from 'react'
 import { api } from '../api.js'
 import type { GrantView } from '../../contracts/grants.js'

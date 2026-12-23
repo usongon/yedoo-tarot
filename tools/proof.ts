@@ -1,3 +1,9 @@
+/**
+ * 牌图人工复核证据工具。
+ *
+ * 校验 PNG 尺寸/比例/旋转差异、源文件与 manifest 哈希，生成可审计的 proof 记录；属于发布/审图工具。
+ */
+
 import { createHash } from 'node:crypto'
 import { readFile, realpath, stat } from 'node:fs/promises'
 import { isAbsolute, relative, resolve, sep } from 'node:path'

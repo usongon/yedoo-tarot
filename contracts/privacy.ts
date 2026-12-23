@@ -1,3 +1,7 @@
+/**
+ * 手记、记忆、引用同意与隐私删除的共享契约。
+ */
+
 import { Type, type Static, type TSchema } from '@sinclair/typebox'
 
 const id = Type.String({ pattern: '^[A-Za-z0-9_-]{1,128}$' })

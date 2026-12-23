@@ -1,3 +1,5 @@
+/** 验证牌局视图只暴露已翻开的牌，并保留牌的正逆位。 */
+
 import { describe, expect, test } from 'vitest'
 
 import { publicReading } from '../server/table/view.js'

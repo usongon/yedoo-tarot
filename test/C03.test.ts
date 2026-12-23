@@ -1,3 +1,5 @@
+/** 验证首次翻牌锁定选择顺序，并能恢复已提交的回合进度。 */
+
 import { expect, test } from 'vitest'
 import { buildApi } from '../apps/api.js'
 import { createCatalog } from '../contracts/catalog.js'

@@ -1,3 +1,5 @@
+/** 验证 OSS 对象路径、临时凭据、V4 签名和受限重定向。 */
+
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'

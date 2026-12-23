@@ -1,9 +1,16 @@
+/**
+ * 单次模型生成执行器。
+ *
+ * 将 provider 分块交给 `PartStream` 校验、发布已检查片段，计算用量与成本，并区分 succeeded / failed / unknown。
+ */
+
 import type { CheckedPart, JobProvider } from '../../apps/worker.js'
 import type { JobContext } from '../jobs/recovery.js'
 import { makePrompt, type ResolveReaderRelease } from './context.js'
 import { shanghaiDay } from '../table/daily.js'
 import { checkPackage, outputIssue, PartStream, type OutputIssue } from './validate.js'
 import type { Provider, Usage } from './providers/wire.js'
+/** 按输入 token 数选择费率档位。各项费用合计后除以 scale，版本号写入计量记录。 */
 export interface Rates { version: string; scale: bigint; tiers: readonly { maxInput: number; input: bigint; output: bigint; cachedInput?: bigint }[] }
 function validateRates(rates: Rates) {
   if (!rates.version || rates.scale <= 0n || !rates.tiers.length || rates.tiers.some((t, i) =>
@@ -14,6 +21,7 @@ function validateUsage(usage: Usage) {
   const cached = usage.cached
   if (cached !== undefined && (!Number.isSafeInteger(cached) || cached < 0 || cached > usage.input)) throw Error('invalid cached usage')
 }
+/** 校验用量和费率，分别计入缓存命中、普通输入和输出，最终费用向上取整到微元。 */
 export function price(usage: Usage, rates: Rates) {
   validateRates(rates)
   validateUsage(usage)
@@ -27,6 +35,12 @@ export function price(usage: Usage, rates: Rates) {
   // Rates quote microyuan per scale tokens. Round the combined per-call charge up once.
   return (charge + rates.scale - 1n) / rates.scale
 }
+/**
+ * 创建单个模型的生成执行器。
+ *
+ * 流式分段通过校验后即可发布，最终成功还要求整包校验和计费通过。
+ * 流结束后缺少可靠用量或无法计价时返回 unknown，已知费用但输出无效时返回 failed。
+ */
 export function createRunner(
   provider: Provider, config: Rates, now: () => Date, resolveRelease?: ResolveReaderRelease,
   onInvalidOutput?: (issue: OutputIssue) => void,

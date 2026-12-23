@@ -1,3 +1,5 @@
+/** 验证擦除后的数据清理、手记保留和账号切换时的视图隔离。 */
+
 import 'fake-indexeddb/auto'
 import { expect, test } from 'vitest'
 import { createPrivateStorage } from '../web/storage/private.js'

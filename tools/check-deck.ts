@@ -1,3 +1,9 @@
+/**
+ * 发布牌组检查入口。
+ *
+ * --published 按提供的清单哈希检查已构建牌组。其余模式检查源清单，--editorial 仅校验编辑内容。
+ */
+
 import { createHash } from 'node:crypto'
 import { createReadStream } from 'node:fs'
 import { readFile, realpath, stat } from 'node:fs/promises'

@@ -1,3 +1,10 @@
+/**
+ * 持久化解读任务队列。
+ *
+ * 覆盖 enqueue / claim / lease renew / prepare / publish / unknown / finish / retry：入队时预占额度，Worker 用 `FOR UPDATE SKIP LOCKED` 领取，完成时物化结果并结算。
+ * API 与 Worker 通过 MySQL 共享任务、事件、计费及资源状态。
+ */
+
 import { randomUUID } from 'node:crypto'
 import type { RowDataPacket } from 'mysql2/promise'
 import { commandDigest, once, type Tx } from '../../db/client.js'
@@ -18,6 +25,12 @@ import { SupersededShortPending, supersededShortStatus } from './short-settlemen
 export { disposeJobs, disposeSupersededJobs, disposeExpiredJobs } from './disposal.js'
 import { parseEventCursor, appendEvent, followEvents } from './events.js'
 
+/**
+ * 领取一个可执行任务。
+ *
+ * 用 FOR UPDATE SKIP LOCKED 跳过其他事务已锁定的行，领取排队任务或租约到期的运行中、核对中任务。
+ * 已派发的任务被重新领取时进入 reconciling，避免重复发送。常规写入需要核对租约令牌。
+ */
 export async function claim(tx: Tx, workerId: string): Promise<Lease | undefined> {
   if (!workerId || workerId.length > 128) throw new TypeError('Invalid worker identifier')
   const [[job]] = await tx.query<RowDataPacket[]>(`
@@ -36,6 +49,12 @@ export async function claim(tx: Tx, workerId: string): Promise<Lease | undefined
   return { jobId: job.id, attempt: job.attempt, token }
 }
 
+/**
+ * 在事务内锁定并验证 Worker 当前租约。
+ *
+ * `drainDisposedAttempt` 允许已作废但仍有 `attempt_id` 的任务完成一次“迟到账单”结算；
+ * 正常路径还会在读时钟后确认 lease 未过期（先拿锁再读时间，避免等待期间租约已失效）。
+ */
 export async function lockLease(tx: Tx, lease: Lease, drainDisposedAttempt = false) {
   const [[row]] = await tx.execute<RowDataPacket[]>(`
     SELECT * FROM interpretation_jobs WHERE id = ? AND attempt = ? AND (
@@ -52,12 +71,19 @@ export async function lockLease(tx: Tx, lease: Lease, drainDisposedAttempt = fal
   return row
 }
 
+/** 任务指向的业务资源；reading 与 chart 共享同一套队列，但物化与可见性规则不同。 */
 export interface ResourceRef {
   kind: 'reading' | 'chart'
   id: string
 }
 
+/** 模型输出中可引用的一行隐私来源；eventId 用于恢复/交付可见性。 */
 export interface DispatchLine { source: PrivacyRef; eventId?: string }
+/**
+ * 任务与领域服务之间的端口（由 `jobs/recovery.ts` 实现）。
+ *
+ * `inspect` 在入队/派发/输出三个时刻校验并构造上下文；`validateOutput`、`materialize` 在发布/完成时保护引用与结果。
+ */
 export interface JobResources<Context extends { allowed: AllowedContext }> {
   inspect(tx: Tx, actor: Actor, input: JobInput, phase: 'admit' | 'dispatch' | 'output'): Promise<{
     resource: ResourceRef
@@ -94,9 +120,14 @@ async function assertReplayRevision(tx: Tx, actor: Actor, job: RowDataPacket) {
 }
 
 function jobView(row: RowDataPacket): JobView {
+  // 任务错误统一由 status/事件表达；公共 JobView 的 error 字段保持 null，避免泄露内部异常文本。
   return { jobId: row.id, attempt: row.attempt, status: row.status, result: row.result ?? null, error: null, ...row.resource_link }
 }
 
+/**
+ * 同一资源版本不能并行处理多个任务。共享去重资源 ID 的任务也要等已派发或结果未知的调用结算。
+ * 注意 `ownJob` 在 retry 时排除当前行，否则重试会被自己挡住。
+ */
 async function assertSlotAvailable(tx: Tx, resource: ResourceRef, version: number, canonical: string, ownJob = '') {
   const [[busy]] = await tx.execute<RowDataPacket[]>(`
     SELECT 1 FROM interpretation_jobs j LEFT JOIN model_cost_attempts a ON a.id = j.attempt_id
@@ -123,6 +154,12 @@ async function admitHold(tx: Tx, actor: Actor, input: JobInput, id: string, rema
   return hold
 }
 
+/**
+ * 构造任务队列门面。
+ *
+ * Worker 操作通过 run 开启事务。入队、查询和重试使用调用方的事务。
+ * resources 负责校验资源与保存结果，available 用于额外检查模型是否可用。
+ */
 export function createJobQueue<Context extends { allowed: AllowedContext }>(run: IdentityDeps['transaction'], commandKey: Buffer, resources: JobResources<Context>, now: () => number = Date.now,
   available?: (tx: Tx) => Promise<boolean>) {
   async function enqueue(tx: Tx, actor: Actor, input: JobInput, key: string, sourceKey: string, waitForShort = false) {

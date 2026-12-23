@@ -1,3 +1,9 @@
+/**
+ * 生产环境配置解析。
+ *
+ * 校验站点来源、各用途密钥、发布牌组和图片投递方式，并解析可选的邮件、短信与 OSS 配置。
+ */
+
 import { isAbsolute } from 'node:path'
 import { createCatalog } from '../contracts/catalog.js'
 import { loadApprovedReleases } from '../server/catalog/load.js'

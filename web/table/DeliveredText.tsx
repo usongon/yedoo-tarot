@@ -1,3 +1,9 @@
+/**
+ * 解读分段/已保存文本的渲染。
+ *
+ * 将分段匹配到解读正文，控制逐步显示，并在关联内容进入视口后确认记忆使用事件。
+ */
+
 import React, { useEffect, useMemo, useRef } from 'react'
 import type { JobView } from '../../contracts/models.js'
 import type { ReaderState } from './stream.js'
@@ -37,6 +43,10 @@ function displayedParts(state: ReaderState) {
   return parts.filter((part) => part.text.trim())
 }
 
+/**
+ * 保留分段与记忆事件的对应关系。整段内容都曾进入视口后才提交该段的展示确认。
+ * 任务创建和事件流订阅由 Reading 负责。
+ */
 export function DeliveredText({
   state,
   visible,
@@ -151,6 +161,7 @@ export function DeliveredText({
   </>
 }
 
+/** 渲染已保存的历史文本，不参与流式节奏与实时 ACK。 */
 export function SavedText({ text }: { text: string }) {
   return (
     <div className="reader-passage">

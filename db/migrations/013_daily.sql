@@ -1,3 +1,6 @@
+-- 每日一牌状态与撤回命令。
+-- daily_claims 每个 actor 每个上海日一行；daily_clear_commands 记录撤回幂等摘要；旧日数据由 cleanup 删除。
+
 CREATE TABLE IF NOT EXISTS daily_claims (
   actor_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   shanghai_day CHAR(10) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,

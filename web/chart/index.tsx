@@ -1,3 +1,9 @@
+/**
+ * 八字工作台。
+ *
+ * 管理排盘、解读、保存、更正和恢复，与牌桌共用 watchJob 订阅任务事件。
+ */
+
 import { useEffect, useRef, useState } from 'react'
 import type { BirthInput, ChartView, JobInput, JobView } from '../../contracts/models.js'
 import type { ChartReceipt, SaveResult, Snapshot } from '../../contracts/history.js'
@@ -42,6 +48,7 @@ function remember(key: string, value: unknown) {
   } catch { /* This tab can still display and save the active chart. */ }
 }
 
+/** 向服务端确认暂存的游客命盘回执。记录缺失、过期或版本冲突时放弃该候选回执。 */
 async function settleGuestReceipt(owner: Owner, id: string) {
   return confirmGuestChartReceipt(owner, id, async receipt => {
     try {
@@ -53,6 +60,10 @@ async function settleGuestReceipt(owner: Owner, id: string) {
   })
 }
 
+/**
+ * 打开一个命盘：优先账号历史/本地已保存快照，否则回退到实时 chart 记录。
+ * 游客若有待确认的分支回执，会先尝试提交，再读取本地快照。
+ */
 async function openChart(owner: Owner, id: string, signal?: AbortSignal): Promise<WorkingChart> {
   const options = signal ? { signal } : {}
   if (owner.kind === 'guest') {
@@ -72,11 +83,13 @@ async function openChart(owner: Owner, id: string, signal?: AbortSignal): Promis
 }
 
 async function guestChartReceipt(chart: ChartView) {
+  // 回执必须绑定同一 chartId/version，避免旧收据被用于新版本。
   const receipt = await chartRequest<ChartReceipt>(historyPath(chart.chartId) + '/receipt')
   if (receipt.chart.chartId !== chart.chartId || receipt.version !== chart.version) throw new ChartRequestError(409)
   return receipt
 }
 
+/** 账号按版本保存到服务端，游客向服务端获取命盘回执并写入本地 IndexedDB。 */
 async function saveSnapshot(owner: Owner, chart: ChartView) {
   if (owner.kind === 'account') {
     const result = await chartRequest<SaveResult>(historyPath(chart.chartId) + '/save', { method: 'POST', body: { version: chart.version } })
@@ -86,6 +99,12 @@ async function saveSnapshot(owner: Owner, chart: ChartView) {
   return (await putLocal(receipt, undefined, owner)).saved ? receipt : undefined
 }
 
+/**
+ * 八字工作台状态机。
+ *
+ * run 串行处理用户操作。命盘加载、余额刷新和任务订阅各自管理取消信号。
+ * 任务订阅复用 watchJob，在完成后重新读取命盘。
+ */
 function ChartDesk({ owner, recordId, aiAvailable }: { owner: Owner; recordId: string | undefined; aiAvailable: boolean }) {
   const [working, setWorking] = useState<WorkingChart>()
   const [mode, setMode] = useState<Mode>()
@@ -112,6 +131,7 @@ function ChartDesk({ owner, recordId, aiAvailable }: { owner: Owner; recordId: s
   const heading = useRef<HTMLHeadingElement>(null)
   const activeId = working?.original?.chart.chartId ?? working?.chart.chartId
 
+  // 首次进入/记录变化时加载命盘与上一次未完成任务；AbortSignal 用于切换记录后丢弃旧响应。
   useEffect(() => {
     const controller = new AbortController()
     const id = recordId ?? sessionItem<string>(scope(owner))
@@ -321,6 +341,11 @@ function ChartDesk({ owner, recordId, aiAvailable }: { owner: Owner; recordId: s
     })
   }
 
+  /**
+   * 发起初读或追问前，按需从原盘恢复工作副本。
+   * 若已找回初读或需要再次确认，则跳过本次初读请求。
+   * 追问需要最近一条带 sourceJobId 的解读作为父任务。
+   */
   async function request(answer?: string) {
     if (!working || !aiAvailable || job) return false
     const didStart = await run(async () => {
@@ -359,6 +384,7 @@ function ChartDesk({ owner, recordId, aiAvailable }: { owner: Owner; recordId: s
     return didStart === true
   }
 
+  /** 410 提示兑换，429 标记被拒绝的任务类型，两者都会刷新余额。其他错误交给 run 处理。 */
   function handleAdmission(error: unknown, purpose: Purpose) {
     if (!(error instanceof ChartRequestError)) throw error
     if (error.status === 410) {
@@ -392,6 +418,7 @@ function ChartDesk({ owner, recordId, aiAvailable }: { owner: Owner; recordId: s
     })
   }
 
+  /** 保存前判断是否需要提升：有临时 fork 时先取 promotion preview，原盘则直接写快照。 */
   async function prepareSave() {
     if (!working || job) return
     await run(async () => {
@@ -404,6 +431,7 @@ function ChartDesk({ owner, recordId, aiAvailable }: { owner: Owner; recordId: s
     })
   }
 
+  /** 确认将临时分支写回原盘。游客先暂存候选回执，待服务端接受后再更新本地记录。 */
   function promote() {
     if (!working || !promotion) return
     void run(async () => {

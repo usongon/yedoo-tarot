@@ -1,7 +1,14 @@
+/**
+ * 解读输出校验与流式分段。
+ *
+ * 逐段检查文本、证据编号和引用来源，再对完整响应核对阶段、证据覆盖与长度限制。
+ */
+
 import { cleanChartText } from './chart-text.js'
 import type { ModelInput } from './context.js'
 import type { CheckedPart } from '../../apps/worker.js'
 
+/** 模型输出校验的错误分类，供执行器报告失败原因。 */
 export type OutputIssue = 'json' | 'stage' | 'fields' | 'punctuation' | 'reference' | 'duplicate-reference' |
   'duplicate-text' | 'coverage' | 'opening' | 'limit' | 'provider'
 
@@ -9,6 +16,7 @@ class InvalidOutput extends Error {
   constructor(readonly issue: OutputIssue, message: string) { super(message) }
 }
 
+/** 提取校验错误类别。未分类异常（包括 JSON 解析失败）统一归为 json。 */
 export function outputIssue(error: unknown): OutputIssue {
   return error instanceof InvalidOutput ? error.issue : 'json'
 }
@@ -21,6 +29,12 @@ function record(value: unknown, keys: string[]): value is Record<string, unknown
 function strings(value: unknown): value is string[] {
   return Array.isArray(value) && value.every(v => typeof v === 'string')
 }
+/**
+ * 校验模型返回的一个 JSON part。
+ *
+ * 检查字段、句末标点、证据和来源编号，返回原文、证据分组和关联的记忆事件 ID。
+ * 该函数只做纯校验，不发布事件、不访问数据库。
+ */
 export function checkPart(part: unknown, input: ModelInput): CheckedPart & { groups: string[] } {
   if (!record(part, ['text', 'refs', 'sources']) || typeof part.text !== 'string' ||
       !strings(part.refs) || !strings(part.sources)) throw new InvalidOutput('fields', 'invalid part')
@@ -72,6 +86,7 @@ function checkedPart(value: unknown, input: ModelInput, seen: Set<string>) {
   return part
 }
 
+/** 校验整包的阶段、分段和证据覆盖，返回可用分段。命盘追问可只覆盖部分证据。 */
 export function checkPackage(raw: string, input: ModelInput) {
   const value: unknown = JSON.parse(raw)
   if (!record(value, ['stage', 'parts']) || !Array.isArray(value.parts) ||
@@ -93,6 +108,12 @@ export function checkPackage(raw: string, input: ModelInput) {
 }
 
 // A stage-first envelope can publish each checked part immediately. Other framing waits for the complete package.
+/**
+ * 流式输出装配器。
+ *
+ * 缓存跨块的 JSON 片段，解析出完整对象并校验后逐段产出。
+ * 执行器在流结束后用 checkPackage 复核整个响应。
+ */
 export class PartStream {
   private state: 'prefix' | 'first' | 'item' | 'object' | 'delimiter' | 'close' | 'end' | 'buffered' = 'prefix'
   private buffer = ''

@@ -1,3 +1,9 @@
+/**
+ * 生产 MySQL 连接工厂。
+ *
+ * 连接时检查 MySQL 版本和账号。生产入口另行调用连接池的 verifySchema 检查关键字段和初始化记录。
+ */
+
 import { createPublicKey } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { isAbsolute } from 'node:path'

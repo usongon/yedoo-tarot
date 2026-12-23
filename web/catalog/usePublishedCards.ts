@@ -1,3 +1,9 @@
+/**
+ * 已发布牌面元数据加载 hook。
+ *
+ * 牌册请求整套牌面，牌局只请求已翻开的牌。按版本和牌 ID 复用请求，失败后可重试。
+ */
+
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ReadingView } from '../../contracts/models.js'
 import { published, type PublishedCard } from './Book.js'

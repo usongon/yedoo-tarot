@@ -1,3 +1,5 @@
+/** 验证已完成的解读分段和游客回执可恢复，同时保持未翻开牌面不可见。 */
+
 import { randomUUID } from 'node:crypto'
 import { expect, test } from 'vitest'
 import { createCatalog } from '../contracts/catalog.js'

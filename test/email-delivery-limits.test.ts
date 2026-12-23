@@ -1,3 +1,5 @@
+/** 验证邮箱归一化、按来源和日期限流，以及失败投递也计入尝试次数。 */
+
 import { expect, test } from 'vitest'
 import type { RowDataPacket } from 'mysql2/promise'
 import { buildApi } from '../apps/api.js'

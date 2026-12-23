@@ -1,3 +1,9 @@
+/**
+ * 解读结果可见性判断。
+ *
+ * 恢复临时解读时，根据授权来源判断输出能否再次展示。
+ */
+
 import type { RowDataPacket } from 'mysql2/promise'
 import type { Tx } from '../../db/client.js'
 import type { Actor } from '../identity/session.js'
@@ -5,6 +11,12 @@ import { createPrivacyService, type PrivacyRef } from '../privacy/memory.js'
 
 // Durable history holds the published owner copy. Working results with private
 // sources retain their original grant/turn binding, even after a version bump.
+/**
+ * 检查恢复结果所需的额外隐私条件，调用方另行校验资源归属。
+ *
+ * 查不到任务或结果已持久化时直接放行。其余任务若已作废则拒绝。
+ * 带授权来源的临时结果还要根据输入、回合和来源重新检查可见性。
+ */
 export async function canReadJobResult(tx: Tx, actor: Actor, jobId: string, now: () => number): Promise<boolean> {
   const [[job]] = await tx.execute<RowDataPacket[]>(`SELECT status, disposed, durable, authorized_refs,
     resource_kind, resource_id, resource_version, input_body FROM interpretation_jobs WHERE actor_id = ? AND id = ?`,

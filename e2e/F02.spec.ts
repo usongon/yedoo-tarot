@@ -1,3 +1,5 @@
+/** 检查跨日领取、原局兑换、接话与追问，以及事件续传、展示确认和重试。 */
+
 import { expect, test, type Page } from '@playwright/test'
 import { createCatalog } from '../contracts/catalog.js'
 import { groupedReading } from './fixtures.js'

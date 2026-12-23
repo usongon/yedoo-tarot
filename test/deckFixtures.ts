@@ -1,3 +1,5 @@
+/** 构造用于校验测试的牌组清单和示例资源描述。 */
+
 import { createHash } from 'node:crypto'
 import { cardIdentities, releaseWidths, type DeckManifest } from '../deck/schema.js'
 

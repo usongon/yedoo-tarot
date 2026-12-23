@@ -1,3 +1,6 @@
+-- 账号历史与 locked selections。
+-- reading_selections 记录选牌位置。history_snapshots 按 (kind, id, version) 保存快照和可选的续读数据。
+
 CREATE TABLE IF NOT EXISTS reading_selections (
   reading_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY,
   positions JSON NOT NULL,

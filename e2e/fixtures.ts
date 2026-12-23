@@ -1,3 +1,5 @@
+/** 模拟分组牌局及相关接口，记录解读调用、回答和兑换次数供浏览器测试断言。 */
+
 import { expect, type Page } from '@playwright/test'
 import { createCatalog } from '../contracts/catalog.js'
 import type { JobInput } from '../contracts/models.js'

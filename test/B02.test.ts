@@ -1,3 +1,5 @@
+/** 使用实际解码的 PNG 像素检查尺寸、牌背旋转对称性和原图审核要求。 */
+
 import { createHash } from 'node:crypto'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'

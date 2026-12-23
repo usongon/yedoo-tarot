@@ -1,3 +1,9 @@
+/**
+ * 发布目录与牌图文件加载。
+ *
+ * 核对预期的清单哈希、牌面元数据、文件数量及各张图片的 SHA-256。
+ */
+
 import { createHash } from 'node:crypto'
 import { lstatSync, readFileSync, readdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
@@ -46,6 +52,7 @@ const expectedImages = [
   ...backWidths.map(width => imageName('back', width)),
 ]
 
+/** 从 NF_RELEASE_MANIFEST_HASHES 读取版本与可信清单哈希的映射，逐个加载牌组。 */
 export function loadApprovedReleases(root: string, hashes: string | undefined): Release[] {
   const configured: unknown = JSON.parse(hashes ?? 'null')
   if (!configured || typeof configured !== 'object' || Array.isArray(configured) || !Object.keys(configured).length) {
@@ -56,6 +63,12 @@ export function loadApprovedReleases(root: string, hashes: string | undefined): 
 }
 
 // The build and runtime obtain the expected manifest hash independently of the release directory.
+/**
+ * 按外部提供的预期 manifest 哈希读取并完整校验一个 release。
+ *
+ * 检查清单中的牌序、名称和文案，逐张比对图片哈希并拒绝重复图片。
+ * 目录中的文件数必须与预期图片数加一份清单相符。
+ */
 export function readReleaseWithManifestHash(root: string, version: string, expectedHash: string): Release {
   const directory = releaseDirectory(root, version)
   if (typeof expectedHash !== 'string' || !/^[a-f0-9]{64}$/.test(expectedHash)) {

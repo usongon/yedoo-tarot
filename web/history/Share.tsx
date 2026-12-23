@@ -1,3 +1,9 @@
+/**
+ * 历史阅读分享。
+ *
+ * 将选中的牌面与解读在浏览器内生成文本/PNG 并下载；不使用服务端存储。
+ */
+
 import { useState } from 'react'
 import type { JournalView } from '../../contracts/privacy.js'
 import { usePublishedCards } from '../catalog/usePublishedCards.js'

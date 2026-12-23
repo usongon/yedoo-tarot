@@ -1,3 +1,9 @@
+/**
+ * 游客资源到账号的领取（claim）。
+ *
+ * 验证游客选中的牌局和命盘并转移归属。会话切换与额度转移由身份路由协调。
+ */
+
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { commandDigest, type Tx } from '../../db/client.js'
 import { lockEligibleGrant } from '../access/grants.js'
@@ -16,6 +22,7 @@ import { disposePendingJobs } from '../jobs/disposal.js'
 import { assertDeletionBarrier } from '../privacy/erase.js'
 import { shanghaiDay } from '../table/daily.js'
 
+/** 将双方的额度和当日抽牌状态纳入摘要，供预览与确认时检测变化。 */
 export async function claimState(tx: Tx, guest: Actor, account: Actor, now: () => number) {
   for (const actor of [guest, account].sort((a, b) => a.id.localeCompare(b.id))) await lockActor(tx, actor)
   const sourceGrant = await lockEligibleGrant(tx, guest, { withBalance: true })
@@ -29,6 +36,11 @@ export async function claimState(tx: Tx, guest: Actor, account: Actor, now: () =
   return { view, digest: createHash('sha256').update(JSON.stringify([view, rows.map(row => [row.actor_id, row.reading_id, row.face]).sort()])).digest() }
 }
 
+/**
+ * 验证账号后为当前游客创建十分钟有效的领取凭据。
+ *
+ * 返回供路由设置的领取 cookie，保留当前游客会话，等待用户选择并确认。
+ */
 export async function previewClaim(tx: Tx, guest: Actor, account: Actor, sessionDigest: Buffer, now: () => number) {
   const { view, digest } = await claimState(tx, guest, account, now)
   const proof = randomBytes(32).toString('base64url')
@@ -49,6 +61,11 @@ export interface ClaimServices {
   now: () => number
 }
 
+/**
+ * 校验用户选择的 session/reading/chart 是否仍可转移，并绑定一次性 review nonce。
+ *
+ * 确认摘要绑定双方身份、当前状态、所选内容、活动牌局进度和本次预览的随机数。
+ */
 export async function preflightChoice(tx: Tx, guest: Actor, account: Actor, proof: string, state: Buffer, nonce: Buffer,
   choice: Static<typeof ClaimChoiceSchema>, services?: ClaimServices) {
   const now = services?.now ?? Date.now
@@ -103,6 +120,12 @@ export async function preflightChoice(tx: Tx, guest: Actor, account: Actor, proo
   return { sessionId: choice.sessionId ?? null, selectedIds: [...ids], confirmation }
 }
 
+/**
+ * 执行游客到账号的最终转移（单事务）。
+ *
+ * 迁移所选资源和关联会话，保存选中的历史。若账号当天尚未抽牌，同时迁移游客的每日记录。
+ * 调用方负责核对确认凭据、处理额度冲突和设置登录 cookie。
+ */
 export async function confirmClaim(tx: Tx, guest: Actor, account: Actor,
   choice: Static<typeof ClaimChoiceSchema>, services?: ClaimServices) {
   const day = shanghaiDay(new Date((services?.now ?? Date.now)()))

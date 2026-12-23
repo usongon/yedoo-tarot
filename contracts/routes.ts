@@ -1,3 +1,9 @@
+/**
+ * API 路由总表与路径/请求/响应 schema。
+ *
+ * 服务端用这些路径和 schema 注册路由。身份和资源权限由请求钩子与各处理函数检查。
+ */
+
 import { GrantViewSchema, RedeemInputSchema } from './grants.js'
 import { DeletionScopeSchema, EraseInputSchema, EraseReceiptSchema, EraseRefSchema } from './erasure.js'
 import {
@@ -14,16 +20,22 @@ import {
   StartInputSchema, TurnCommandSchema, TurnViewSchema,
 } from './models.js'
 
+/** 业务 API 的路径前缀。牌图等发布资源使用独立路径。 */
 export const apiPrefix = '/api/v1'
+/** 无请求体的 POST 使用空对象 schema，避免 Fastify 接受任意额外字段。 */
 export const emptyBody = Type.Object({}, { additionalProperties: false })
+/** 引用此 schema 的路由要求非空幂等键。键的生成与复用由客户端决定。 */
 export const idempotencyHeaders = Type.Object({
   'idempotency-key': Type.String({ minLength: 1 }),
 })
+/** 路径参数只要求非空字符串，具体资源的访问权限由服务端检查。 */
 export const idParams = Type.Object({ id: Type.String({ minLength: 1 }) }, { additionalProperties: false })
+/** SSE 续传游标 `attempt:sequence`；客户端只在已收到过事件时发送。 */
 export const eventHeaders = Type.Object({
   'last-event-id': Type.Optional(Type.String({ pattern: '^[1-9][0-9]*:[1-9][0-9]*$' })),
 })
 
+// 响应错误码按路由能力分组：读多 404/410/429，写再加 409/422，会话路由再加 401/403。
 const readErrors = { 404: ErrorSchema, 410: ErrorSchema, 429: ErrorSchema, 500: ErrorSchema }
 const writeErrors = { ...readErrors, 409: ErrorSchema, 422: ErrorSchema }
 const sessionErrors = { ...writeErrors, 401: ErrorSchema, 403: ErrorSchema }
@@ -51,7 +63,13 @@ const CapabilitiesSchema = Type.Object({
   ai: Type.Boolean(),
 }, { additionalProperties: false })
 
+/**
+ * 路由定义也是 OpenAPI 文档的生成依据。
+ *
+ * 调整路径、方法或请求头后，需同步检查服务端处理函数和客户端调用。
+ */
 export const routes = {
+  // 能力与体验码
   capabilities: {
     method: 'GET', path: '/capabilities', schema: {
       response: { ...sessionErrors, 200: CapabilitiesSchema },
@@ -71,6 +89,7 @@ export const routes = {
       },
     },
   },
+  // 擦除与墓碑同步
   erasureFeed: {
     method: 'GET', path: '/erasure', schema: { response: { ...sessionErrors, 200: EraseReceiptSchema } },
   },
@@ -85,6 +104,7 @@ export const routes = {
       response: { ...sessionErrors, 200: EraseReceiptSchema },
     },
   },
+  // 身份验证、游客内容领取与账号绑定
   guestLogin: {
     method: 'POST', path: '/auth/guest', schema: {
       response: { ...authErrors, 200: actorView, 201: actorView },
@@ -148,6 +168,7 @@ export const routes = {
       response: { ...authErrors, 204: Type.Null() },
     },
   },
+  // 公共目录与牌桌/reading 命令
   catalog: {
     method: 'GET', path: '/catalog', schema: {
       response: { ...catalogErrors, 200: CatalogSchema, 304: Type.Null() },
@@ -193,6 +214,7 @@ export const routes = {
       response: { ...sessionErrors, 200: TurnViewSchema },
     },
   },
+  // 每日一牌
   daily: {
     method: 'POST', path: '/daily', schema: {
       headers: idempotencyHeaders, body: DailyClaimSchema,
@@ -209,6 +231,7 @@ export const routes = {
       response: { ...sessionErrors, 204: Type.Null() },
     },
   },
+  // 历史快照、游客 receipt 与恢复
   history: {
     method: 'GET', path: '/history', schema: {
       response: { ...sessionErrors, 200: Type.Array(SnapshotSchema) },
@@ -249,6 +272,7 @@ export const routes = {
       response: { ...sessionErrors, 200: ReadingViewSchema },
     },
   },
+  // 手记、记忆、引用授权与本地标记
   journals: {
     method: 'GET', path: '/journals', schema: {
       response: { ...sessionErrors, 200: Type.Array(JournalViewSchema) },
@@ -319,6 +343,7 @@ export const routes = {
       params: idParams, body: TurnTargetSchema, response: { ...sessionErrors, 204: Type.Null() },
     },
   },
+  // 八字命盘：历法、创建、更正、恢复与回执
   chartCalendar: {
     method: 'POST', path: '/charts/calendar', schema: {
       body: BirthDateSchema, response: { ...sessionErrors, 200: ConvertedBirthDateSchema },
@@ -360,6 +385,7 @@ export const routes = {
       params: idParams, body: ChartReceiptSchema, response: { ...sessionErrors, 200: SaveResultSchema },
     },
   },
+  // 解读任务与 SSE 事件流
   interpret: {
     method: 'POST', path: '/interpretations', schema: {
       headers: idempotencyHeaders, body: JobInputSchema,
@@ -384,6 +410,7 @@ export const routes = {
       response: { ...sessionErrors, 200: JobViewSchema, 202: JobAcceptedSchema },
     },
   },
+  // 兼容的显式删除入口（与 `/erasure/:kind/:id` 走同一擦除服务）
   deleteReading: {
     method: 'DELETE', path: '/readings/:id', schema: {
       params: idParams, headers: idempotencyHeaders, body: EraseInputSchema,
@@ -398,6 +425,7 @@ export const routes = {
   },
 } as const
 
+// 从路由表推导请求体和成功响应的联合类型，公共响应还包括统一错误结构。
 type RouteSchema = (typeof routes)[keyof typeof routes]['schema']
 type SchemaValue<S> = S extends TSchema ? Static<S> : never
 type CommandBody<S> = S extends { body: infer Body } ? SchemaValue<Body> : never

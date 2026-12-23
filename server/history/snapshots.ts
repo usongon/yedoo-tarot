@@ -1,3 +1,9 @@
+/**
+ * 账号历史快照存取。
+ *
+ * 读取/写入 history_snapshots、列出每 id 最新版本、保存 continuation 与删除；对外只接受服务端可信投影。
+ */
+
 import { lockActor } from '../identity/guard.js'
 import { Value } from '@sinclair/typebox/value'
 import type { RowDataPacket } from 'mysql2/promise'

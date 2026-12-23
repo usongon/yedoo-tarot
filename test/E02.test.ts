@@ -1,3 +1,5 @@
+/** 验证多次模型调用如何共用基础预占，以及失败、费用未知和过期时的预算与扣次。 */
+
 import { randomUUID } from 'node:crypto'
 import { expect, test } from 'vitest'
 import { transactionOn, type Tx } from '../db/client.js'

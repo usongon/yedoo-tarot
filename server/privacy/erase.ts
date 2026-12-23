@@ -1,3 +1,9 @@
+/**
+ * 擦除编排。
+ *
+ * 计算目标资源及其关联数据的删除范围。apply 写入删除标记、清理关联数据并生成回执。
+ */
+
 import type { RowDataPacket } from 'mysql2/promise'
 import type { DeletionScope, EraseChoice, EraseReceipt, EraseRef } from '../../contracts/erasure.js'
 import { commandDigest, type Tx } from '../../db/client.js'
@@ -14,7 +20,11 @@ function isTable(ref: EraseRef): ref is EraseRef & { kind: 'session' | 'reading'
   return ref.kind === 'session' || ref.kind === 'reading' || ref.kind === 'chart'
 }
 
-// Future import and worker writes must use this in their write transaction.
+/**
+ * 导入和 Worker 写入时，在同一写事务内先锁定身份，再验证目标资源。
+ *
+ * assertOwner 会拒绝已删除、归属不符或与指定版本不一致的资源。
+ */
 export async function assertDeletionBarrier(tx: Tx, actor: Actor, ref: ResourceRef) {
   await lockPrivacy(tx, actor)
   await assertOwner(tx, actor, ref)
@@ -231,11 +241,13 @@ async function apply(tx: Tx, actor: Actor, scope: Scope, retainJournalIds: strin
   return { tombstones, detachedJournals, ...await committedChartReceipts(tx, actor, tombstones) }
 }
 
+/** 每日一牌撤回的内部入口：按 reading 家族走通用 scope/apply，不要求客户端持有 proof。 */
 export async function eraseDailyReading(tx: Tx, actor: Actor, id: string) {
   await lockPrivacy(tx, actor)
   return apply(tx, actor, await scopeFor(tx, actor, { kind: 'reading', id }), [])
 }
 
+/** 删除手记或记忆前比对预期版本，防止误删预览后更新的内容。 */
 export async function erasePrivateSource(tx: Tx, actor: Actor, ref: EraseRef, expectedVersion: number) {
   await lockPrivacy(tx, actor)
   const scope = await scopeFor(tx, actor, ref)
@@ -243,6 +255,12 @@ export async function erasePrivateSource(tx: Tx, actor: Actor, ref: EraseRef, ex
   return apply(tx, actor, scope, [])
 }
 
+/**
+ * 构造某个事务内的擦除服务（preview / erase / feed）。
+ *
+ * proof 绑定 actor 与完整删除范围；erase 会重新计算 scope 并核对 version+proof，成功后把同一
+ * 回执与请求摘要保存到 erasure_commands，保证同幂等键重试可以安全回放。
+ */
 export function createErasure(tx: Tx, secret: Buffer) {
   const proofFor = (actor: Actor, scope: Scope) => commandDigest(secret, { actor: actor.id, ...scope }).toString('hex')
 

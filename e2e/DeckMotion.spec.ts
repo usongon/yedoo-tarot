@@ -1,3 +1,5 @@
+/** 检查牌堆自动往返、标签页切换、鼠标与触屏接管及减少动态效果偏好。 */
+
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { createCatalog } from '../contracts/catalog.js'
 

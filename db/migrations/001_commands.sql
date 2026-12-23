@@ -1,3 +1,7 @@
+-- 幂等命令账本。
+-- 每个 (actor, action, command_key) 最多一次；digest 校验同键是否同请求，result_id/version 保存可重放结果。
+-- 擦除后会由 erased_command_keys 接替，防止旧键重建已删除内容。
+
 CREATE TABLE IF NOT EXISTS commands (
   actor VARBINARY(255) NOT NULL,
   action VARBINARY(255) NOT NULL,

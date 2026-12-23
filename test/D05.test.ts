@@ -1,3 +1,5 @@
+/** 用独立样例核对公农历换算、节气与子时边界、藏干及五行计数。 */
+
 import { readFileSync } from 'node:fs'
 import { expect, test } from 'vitest'
 import type { BirthInput, ChartFields } from '../contracts/models.js'

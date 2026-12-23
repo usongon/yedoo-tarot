@@ -1,3 +1,5 @@
+/** 提供可推进的上海时钟和检查牌局公开字段的辅助函数。 */
+
 import type { ReadingView } from '../contracts/public.js'
 
 const shanghaiDay = new Intl.DateTimeFormat('en-CA', {

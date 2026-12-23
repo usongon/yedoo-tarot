@@ -1,3 +1,9 @@
+/**
+ * 由计算后的命盘派生的阅读指引文案。
+ *
+ * 只做确定性文本选择，不访问网络、不写数据库。
+ */
+
 import type { ChartFields } from './models.js'
 
 const stages = [

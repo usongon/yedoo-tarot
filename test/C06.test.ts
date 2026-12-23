@@ -1,3 +1,5 @@
+/** 验证游客在明确确认前保留原身份，且余额查询只返回当前会话的额度。 */
+
 import { randomUUID } from 'node:crypto'
 import type { RowDataPacket } from 'mysql2/promise'
 import { cardIdentities } from '../deck/schema.js'

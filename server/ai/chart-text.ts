@@ -1,3 +1,9 @@
+/**
+ * 八字解读文本的确定性摘录/清理。
+ *
+ * 清除误称用户未提供资料等错误前提，并为后续上下文截取完整句子。
+ */
+
 const missing = '没有|没|未曾|尚未|并未|未|没有明确|未明确|缺少|缺失|欠缺|不详|不明|暂缺|未知|缺乏|未见|没有看到|看不到|看不出|不知道|省略了'
 const provided = '(?:明确|具体|完整|提及|说明|提到|列明|填写|输入|给出|提供|给|标注|注明|包含|涉及|显示|确认|告知|收到|看到|获得|补充)*'
 const field = '(?:性别|男女信息|出生地(?:点|区)?|出生城市|出生地址|出生地点|出生资料|出生信息|个人资料|个人信息|相关资料|相关信息|必要信息|完整资料|资料|具体问题|明确问题|题目|你想问的具体事|你想问的事|具体想问的事|具体想问的问题|具体要问的事)'
@@ -10,6 +16,12 @@ const falsePremise = new RegExp(
 const label = /^【[^】\n]{1,12}】\s*/u
 const sentence = /[\s\S]+?(?:[。！？!?；;][”’」』）)]*|$)/gu
 
+/**
+ * 清理包含错误前提的命盘解读。
+ *
+ * 逐段/逐句剔除由错误前提引出的结论（“所以/因此……”），保留独立建议与其它段落；
+ * 没有可保留的文本时返回 undefined。
+ */
 export function cleanChartText(text: string): string | undefined {
   if (!falsePremise.test(text)) return text
   const kept = text.split(/\n{2,}/u).flatMap(paragraph => {
@@ -30,6 +42,7 @@ export function cleanChartText(text: string): string | undefined {
   return kept || undefined
 }
 
+/** 短文本原样返回。超长时在限长范围内取最后一个句末标点，找不到则返回 undefined。 */
 export function completeChartExcerpt(text: string | undefined, maxLength: number): string | undefined {
   if (!text || text.length <= maxLength) return text
   const prefix = text.slice(0, maxLength)

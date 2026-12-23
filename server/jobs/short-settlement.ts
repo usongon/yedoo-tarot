@@ -1,3 +1,9 @@
+/**
+ * 取消/取代短任务的结算栅栏。
+ *
+ * final 合读前等待被取代的 group 任务结束计费；通过 short 状态与 hold 结算避免重复扣费或并发抢跑。
+ */
+
 import { setTimeout as delay } from 'node:timers/promises'
 import type { RowDataPacket } from 'mysql2/promise'
 import type { Tx } from '../../db/client.js'
@@ -27,6 +33,11 @@ export async function supersededShortStatus(tx: Tx, target: ShortSettlementTarge
   return attempts.length ? 'dispatched' : 'settled'
 }
 
+/**
+ * final 入队前等待被取代的 short/group 任务完成结算。
+ *
+ * 每 500ms 复查一次。费用未知或租约已失效时返回 429，超时和断开连接由调用方通过信号中止。
+ */
 export async function waitForShortSettlement(
   run: IdentityDeps['transaction'], target: ShortSettlementTarget, signal: AbortSignal,
 ) {

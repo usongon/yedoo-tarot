@@ -1,3 +1,9 @@
+/**
+ * 八字 API 请求封装与错误类型。
+ *
+ * 同源请求禁用缓存，可附加幂等键和取消信号。HTTP 请求失败时抛出带状态码的 ChartRequestError。
+ */
+
 const base = '/api/v1'
 
 export class ChartRequestError extends Error {

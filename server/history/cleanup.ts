@@ -1,3 +1,10 @@
+/**
+ * 临时数据清理。
+ *
+ * 由 Worker 周期调用：处理过期任务/hold、邮件发送记录、每日 claim、过期 reading/chart、分支提案与孤儿隐私事件。
+ * 过期清理不会写入用户主动删除时使用的擦除标记。
+ */
+
 import type { ResultSetHeader } from 'mysql2/promise'
 import { transaction, type Tx } from '../../db/client.js'
 import { expireHolds } from '../access/ledger.js'

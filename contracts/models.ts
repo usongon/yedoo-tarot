@@ -1,3 +1,9 @@
+/**
+ * 核心领域模型与 API 读写模型。
+ *
+ * 覆盖牌局、reading、回合、每日一牌、解读任务与八字命盘等共享结构。
+ */
+
 import { FormatRegistry, Type, type Static } from '@sinclair/typebox'
 import { TypeCompiler } from '@sinclair/typebox/compiler'
 
@@ -28,6 +34,11 @@ export const CardViewSchema = Type.Object({
   cues: Type.Array(CardCueViewSchema),
 }, closed)
 
+/**
+ * 对外的 reading 视图。
+ *
+ * cards 长度必须等于 shown。客户端用 version 提交解读任务，用 turn 标识当前回合。
+ */
 export const ReadingViewSchema = Type.Object({
   id,
   version: positive,
@@ -57,6 +68,10 @@ export const StartInputSchema = Type.Object({
   question: Type.Optional(Type.String({ maxLength: 2000 })),
   labels: Type.Optional(Type.Array(Type.String({ maxLength: 80 }), { maxItems: 2 })),
 }, closed)
+/**
+ * 开桌时返回 78 个不透明的 selectionId，客户端无法从中直接读取牌面。
+ * 已揭示的 session 才返回 readingId，引导客户端恢复 reading。
+ */
 export const SessionViewSchema = Type.Union([
   Type.Object({
     sessionId: id,
@@ -65,12 +80,14 @@ export const SessionViewSchema = Type.Union([
   }, closed),
   Type.Object({ sessionId: id, readingId: id }, closed),
 ])
+/** 翻牌输入：selectionIds 是按用户选择顺序；fill=true 表示由服务端补齐其余牌位；mode 决定直接合读或逐张。 */
 export const RevealCommandSchema = Type.Object({
   save: Type.Optional(Type.Boolean()),
   selectionIds: Type.Array(id, { uniqueItems: true, maxItems: 10 }),
   fill: Type.Optional(Type.Boolean()),
   mode: Type.Optional(Type.Union([Type.Literal('stepwise'), Type.Literal('direct')])),
 }, closed)
+/** 服务端核对 turn 后执行 stay、next 或 finish。replyTo 指向回答的回合，corrects 指向待更正的解读。 */
 export const TurnCommandSchema = Type.Object({
   save: Type.Optional(Type.Boolean()),
   turn: id,
@@ -164,6 +181,7 @@ export const ChartFieldsSchema = Type.Object({
 
 const followUpTurn = Type.Object({ question: text, parentJobId: id, contextRestricted: Type.Boolean() }, closed)
 const readingFollowUp = Type.Object({ savedAnswerRevision: Type.Optional(positive), question: text, parentJobId: Type.Optional(id), corrects: Type.Optional(id), contextRestricted: Type.Boolean() }, closed)
+/** 一次已经通过校验/封存的完整解读文本及其来源元数据；可被 reading/chart 快照复用。 */
 export const CompletedTextSchema = Type.Object({
   text: Type.String({ minLength: 1, maxLength: 65535 }),
   generatedAt: day,
@@ -190,6 +208,12 @@ export const ReadingRecoveryViewSchema = Type.Object({
   interpretations: Type.Optional(Type.Array(ReadingInterpretationSchema)),
 }, closed)
 
+/**
+ * 八字命盘视图。
+ *
+ * 保存的是派生 ChartFields（四柱/大运/不确定性），不是原始出生输入；`sourceId` 指向被更正的源盘，
+ * `version` 参与期望版本校验；`initial`/`followUps` 是已封存的解读文本。
+ */
 export const ChartViewSchema = Type.Object({
   ...ChartFieldsSchema.properties,
   chartId: id,
@@ -199,6 +223,10 @@ export const ChartViewSchema = Type.Object({
   followUps: Type.Array(CompletedTextSchema),
 }, closed)
 
+/**
+ * 解读任务按 purpose 和目标资源区分，每个分支都携带 expectedVersion。
+ * 追问必须提供 answer。命盘追问必须提供 parentJobId，牌局追问是否需要它由服务端按进度判断。
+ */
 export const JobInputSchema = Type.Union([
   Type.Object({
     expectedVersion: positive, readingId: id,
@@ -231,6 +259,7 @@ const delivery = {
   eventIds: Type.Optional(Type.Array(id, { maxItems: 128, uniqueItems: true })),
   ackTarget: Type.Optional(TurnTargetSchema),
 }
+/** 任务查询响应允许携带结构化错误。当前队列返回 null，客户端可通过状态和事件判断失败。 */
 export const JobViewSchema = Type.Object({
   jobId: id,
   attempt: positive,
@@ -242,6 +271,7 @@ export const JobViewSchema = Type.Object({
   error: Type.Union([ErrorSchema, Type.Null()]),
 }, closed)
 const event = { attempt: positive, sequence: positive }
+/** SSE 以 attempt:sequence 续传。section 携带分段，complete 携带最终结果，事件可附带记忆使用标识。 */
 export const JobEventSchema = Type.Union([
   Type.Object({ ...event, type: Type.Literal('status'), status: jobStatus }, closed),
   Type.Object({ ...event, type: Type.Literal('section'), text, ...delivery }, closed),

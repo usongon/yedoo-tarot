@@ -1,3 +1,5 @@
+/** 覆盖桌面和手机的开局、选牌、洗牌与牌册恢复。可配置本地 Fastify 服务做抽牌验证。 */
+
 import { test, expect, type Locator } from '@playwright/test'
 import { createCatalog } from '../contracts/catalog.js'
 const catalog = createCatalog({

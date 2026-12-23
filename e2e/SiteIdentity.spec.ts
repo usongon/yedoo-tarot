@@ -1,3 +1,5 @@
+/** 检查页面切换时标题保持一致，并按品牌资源是否齐全核对站点图标。 */
+
 import { existsSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
 

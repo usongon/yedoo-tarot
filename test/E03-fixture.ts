@@ -1,3 +1,5 @@
+/** 用传入的测试库构造任务队列，并模拟 Worker 在不同步骤中断。 */
+
 import type { RowDataPacket } from 'mysql2/promise'
 import { localDatabase, transactionOn, type LocalDatabase, type Tx } from '../db/client.js'
 import { createJobQueue, type JobResources } from '../server/jobs/queue.js'

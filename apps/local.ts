@@ -1,3 +1,10 @@
+/**
+ * 本地预览入口。
+ *
+ * 创建 `nf_test_*` 测试库、执行迁移、加载本地 release，并在 `127.0.0.1:3000` 启动单进程 API。
+ * 生产进程请使用 `apps/production.ts` 与 `apps/production-worker.ts`。
+ */
+
 import { resolve } from 'node:path'
 import { createCatalog } from '../contracts/catalog.js'
 import { transactionOn } from '../db/client.js'

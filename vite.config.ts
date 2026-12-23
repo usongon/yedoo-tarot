@@ -1,3 +1,9 @@
+/**
+ * Vite 构建与本地开发代理配置。
+ *
+ * 开发和预览时代理 API 与牌图请求。品牌资源齐全时注入站点图标，全部缺失时移除自定义字体声明。
+ */
+
 import { defineConfig } from 'vite'
 import { existsSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'

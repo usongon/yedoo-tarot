@@ -1,3 +1,9 @@
+/**
+ * 牌桌会话服务。
+ *
+ * 创建/重洗 session、校验当前 actor 的归属、由密钥与 sessionId 重算 78 个 selectionIds；session 本身不存牌序。
+ */
+
 import { randomUUID } from 'node:crypto'
 import type { RowDataPacket } from 'mysql2/promise'
 import type { Catalog, SpreadId } from '../../contracts/catalog.js'
@@ -11,6 +17,7 @@ import { loadReading } from './turn.js'
 
 export { SessionError } from './errors.js'
 
+/** commandKey 用于幂等摘要，keys 按版本保存洗牌密钥。 */
 export interface SessionDeps {
   readonly keyVersion: string
   readonly commandKey: Buffer
@@ -36,6 +43,12 @@ export interface SessionRow extends RowDataPacket {
 const sessionRef = (id: string) => ({ id, kind: 'session' as const, version: 1 })
 const lifetime = 30 * 60 * 1000
 
+/**
+ * 创建牌桌 session 服务。
+ *
+ * 创建与重洗通过 once 保证幂等。getSession 在翻牌前返回选择标识，翻牌后返回 readingId。
+ * loadSession 校验归属并锁住会话。已重洗的旧会话和已过期的未翻牌会话返回 410。
+ */
 export function createSessionService(catalog: Catalog, deps: SessionDeps) {
   const keys = new Map(Object.entries(deps.keys).map(([version, key]) => [version, Buffer.from(key)]))
   const keyVersion = deps.keyVersion

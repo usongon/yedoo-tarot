@@ -1,3 +1,5 @@
+/** 检查游客在临时分支中初读、追问和刷新后，仍可主动保存进度。 */
+
 import { expect, test, type Page } from '@playwright/test'
 import { createCatalog } from '../contracts/catalog.js'
 import type { ChartReceipt } from '../contracts/history.js'

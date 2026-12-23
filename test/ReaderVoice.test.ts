@@ -1,3 +1,5 @@
+/** 验证牌位别名、正逆位牌义及更正内容如何进入后续解读。 */
+
 import { describe, expect, it } from 'vitest'
 import type { ReadingInterpretation } from '../contracts/models.js'
 import { makePrompt } from '../server/ai/context.js'

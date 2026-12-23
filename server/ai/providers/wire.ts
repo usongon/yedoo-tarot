@@ -1,11 +1,28 @@
+/**
+ * 模型 HTTP/SSE 传输层。
+ *
+ * 发送流式 chat completions、解析 SSE 增量与 usage、处理中止/超时；业务侧通过 Provider 接口拿到分块，不感知具体 provider。
+ */
+
 import { chartInstructions, instructions } from '../prompts.js'
 
 import type { ModelInput } from '../context.js'
+/** 推理档位由服务商适配器转换为对应的思考预算或推理强度参数。 */
 export type Profile = 'off' | 'limited' | 'higher'
+/** HTTP 传输参数；key 只在内存中用于 Authorization，不进入日志/模型输入。 */
 export interface Transport { fetch: typeof fetch; key: string; deadlineMs: number; maxOutputTokens: number }
+/** 从流中读取的用量。缺少用量时，执行器无法结算实际费用。 */
 export interface Usage { input: number; output: number; cached?: number }
+/** 流式 provider 的单个结果：可读文本、最终 usage 或失败标记。 */
 export type ProviderChunk = { content: string } | { usage: Usage } | { failed: true }
+/** 模型访问的统一流式接口；具体 provider 只负责协议适配与端点。 */
 export interface Provider { protocol?: 'bailian'|'deepseek'; model: string; stream(input: ModelInput, signal: AbortSignal): AsyncIterable<ProviderChunk> }
+/**
+ * 构造兼容 OpenAI chat completions 的 SSE provider。
+ *
+ * 请求体包含 model/system+user messages、stream 与 usage 选项；响应必须是 SSE。
+ * 部分结束原因或输出超限会产生 failed 标记。网络错误、协议错误和超时会向调用方抛出异常。
+ */
 export function chat(transport: Transport, url: string, model: string, settings: object, protocol: "bailian" | "deepseek"): Provider {
   if (!Number.isSafeInteger(transport.maxOutputTokens) || transport.maxOutputTokens < 1 || transport.maxOutputTokens > 65536 || !transport.key || !Number.isSafeInteger(transport.deadlineMs) || transport.deadlineMs <= 0 || transport.deadlineMs > 2147483647) throw Error('invalid transport')
   const rejected = new Set(protocol === 'deepseek' ? ['length', 'content_filter', 'insufficient_system_resource', 'aborted'] : ['length'])

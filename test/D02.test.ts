@@ -1,3 +1,5 @@
+/** 验证临时分支与原记录隔离、确认保存的版本检查，以及自动保存偏好。 */
+
 import { expect, test } from 'vitest'
 
 import { buildApi } from '../apps/api.js'

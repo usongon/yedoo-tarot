@@ -1,3 +1,9 @@
+/**
+ * 授权码（model_grants）服务。
+ *
+ * 负责授予、兑换、转让、管理员禁用及余额读取；按既定顺序锁定 actor / grant / FK 父行，避免死锁与错绑。
+ */
+
 import { audit } from '../admin/audit.js'
 import { randomUUID } from 'node:crypto'
 import type { RowDataPacket, ResultSetHeader } from 'mysql2/promise'

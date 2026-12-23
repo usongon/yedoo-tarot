@@ -1,3 +1,5 @@
+/** 验证命盘上下文按已知信息组装，过滤旧解读中的错误前提并保留当前问题。 */
+
 import { expect, it } from 'vitest'
 import { makePrompt } from '../server/ai/context.js'
 import { createBailian } from '../server/ai/providers/bailian.js'

@@ -1,3 +1,5 @@
+/** 验证跨月回看仍使用原盘与初读，删除后旧游客回执无法恢复命盘。 */
+
 import { IDBFactory, IDBObjectStore } from 'fake-indexeddb'
 import { buildApi } from '../apps/api.js'
 import { createCatalog } from '../contracts/catalog.js'

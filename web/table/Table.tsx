@@ -1,3 +1,9 @@
+/**
+ * 牌阵展示组件。
+ *
+ * 按 spread 摆放牌位、渲染已翻开的牌、正逆位与缩放详情；不包含洗牌/选牌逻辑。
+ */
+
 import React, { useState } from 'react'
 import type { Spread } from '../../contracts/catalog.js'
 import type { ReadingView } from '../../contracts/models.js'
@@ -6,6 +12,7 @@ import { Art, Zoom, type PublishedCard } from '../catalog/Book.js'
 const preview = import.meta.env.VITE_NF_DRAW_ONLY === '1'
 const orientationName = { upright: '正位', reversed: '逆位' }
 
+/** 按 spread 布局展示牌阵；只渲染 reading 中已返回的牌，未翻开部分显示牌背/占位。 */
 export function Table({
   spread,
   reading,

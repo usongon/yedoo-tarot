@@ -1,3 +1,5 @@
+/** 用受限的本地测试账号为每次调用创建独立的 nf_test_ 数据库，结束后删除。 */
+
 import { randomUUID } from 'node:crypto'
 import type { RowDataPacket } from 'mysql2/promise'
 import { connectLocal, localDatabase, type LocalDatabase } from '../db/client.js'

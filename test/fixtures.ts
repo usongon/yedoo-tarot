@@ -1,3 +1,5 @@
+/** 提供固定牌局、问题和时钟，便于比较不同翻牌进度下的结果。 */
+
 import type { CardView } from '../contracts/public.js'
 import type { PrivateReading } from '../server/table/view.js'
 import { makeShanghaiClock } from './helpers.js'

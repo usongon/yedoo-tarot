@@ -1,3 +1,5 @@
+/** 验证新版牌组构建不影响旧版，缺失或被替换的图片会阻止发布。 */
+
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, unlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'

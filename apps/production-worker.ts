@@ -1,3 +1,10 @@
+/**
+ * 生产 Worker 进程入口。
+ *
+ * 无 HTTP 监听；持续领取解读任务、维护 runtime_workers 心跳，并定期清理过期临时数据。
+ * 未配置模型时退化为只做清理的 Worker。
+ */
+
 import { randomUUID } from 'node:crypto'
 import { setTimeout as delay } from 'node:timers/promises'
 import { openProductionDatabase } from '../db/production.js'

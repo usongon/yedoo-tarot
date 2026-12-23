@@ -1,3 +1,6 @@
+-- 临时副本与每日领取命令。
+-- history_private 标记不归档的 reading；history_shuffle_alias 关联恢复出来的 session；history_temporary 记录 fork 来源；daily_claim_commands 保证每日领取幂等。
+
 CREATE TABLE IF NOT EXISTS history_private (
   reading_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY
 ) ENGINE=InnoDB;

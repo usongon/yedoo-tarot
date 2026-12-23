@@ -1,3 +1,9 @@
+/**
+ * 解读额度准入：预占（reserve）与派发（dispatch）。
+ *
+ * 调用方必须已在同一事务中校验资源与阶段；这里加锁 grant/policy、检查预算和限流、写 hold 与 attempt。
+ */
+
 import { randomUUID } from 'node:crypto'
 import type { ResultSetHeader, RowDataPacket } from 'mysql2/promise'
 import type { GrantView } from '../../contracts/grants.js'
@@ -9,6 +15,7 @@ import {
   type Bucket, type CostPolicy, type Hold, type HoldRow,
 } from './ledger.js'
 
+/** 调用方在事务内校验资源和阶段，reserve 会重新锁定可用授权并比对其 ID。 */
 export interface CostRequest {
   actor: Actor
   grant: GrantView
@@ -28,6 +35,12 @@ async function pendingAttempt(tx: Tx, holdId: string) {
   return Boolean(row)
 }
 
+/**
+ * 为一次解读预占额度（base 或 followUp bucket）。
+ *
+ * 锁定授权和策略，优先复用符合条件的预占记录。新建记录前检查剩余次数和预算。
+ * 派发前由 dispatch 检查速率和并发上限，再写入计费尝试。
+ */
 export async function reserve(tx: Tx, request: CostRequest): Promise<Hold> {
   const { actor, resource, bucket, purpose, remainingCalls, sourceKey } = request
   if (!opaqueId.test(resource.id) || !opaqueId.test(purpose) || !/^[0-9a-f]{64}$/.test(sourceKey) ||
@@ -113,6 +126,12 @@ async function enforceRates(tx: Tx, policy: CostPolicy, actorId: string, hold: H
       Number(counts!.in_flight) >= policy.in_flight_limit) throw new AdmissionError(429)
 }
 
+/**
+ * Worker prepare 阶段生成计费尝试并再次检查额度/策略/并发限制。
+ *
+ * 重复的 attemptId 若属于同一笔预占，返回 dispatched: false，调用方不能再次发送。
+ * 预占已失效、有未结算的尝试或触发限流时抛出 AdmissionError。
+ */
 export async function dispatch(tx: Tx, { actor, holdId, attemptId }: DispatchRequest) {
   if (!opaqueId.test(attemptId)) throw new TypeError('Invalid attempt identifier')
   const grant = await lockEligibleGrant(tx, actor)

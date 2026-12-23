@@ -1,3 +1,9 @@
+/**
+ * 翻牌与 reading 创建。
+ *
+ * 首次翻牌时锁定选择并保存完整快照。重放成功时返回可见牌面，冲突时携带已有牌局的进度。
+ */
+
 import { lockActor } from '../identity/guard.js'
 import { randomUUID } from 'node:crypto'
 import type { RowDataPacket } from 'mysql2/promise'
@@ -14,13 +20,21 @@ import type { createSessionService } from './session.js'
 import { createTurnService, loadReading, type ReadingSnapshot } from './turn.js'
 import { publicReading } from './view.js'
 
+/** 翻牌命令：API 把 URL 的 sessionId 与幂等 key 合并进客户端 RevealCommand。 */
 export type RevealCommand = RevealInput & { sessionId: string; key: string }
+/** 按 catalog 版本解析当前已批准牌面内容；缺失时返回 undefined，由 reveal 拒绝创建不一致的 reading。 */
 export type ReadingContentResolver = (versions: CatalogVersions) =>
   readonly { id: string; name: string; cues: readonly CardCueView[] }[] | undefined
 
 const isCardView = TypeCompiler.Compile(CardViewSchema)
 const temporaryLifetime = 24 * 60 * 60 * 1000
 
+/**
+ * 创建牌桌 reading 服务。
+ *
+ * `reveal` 负责一次性锁定选择并写快照；`advance`/`getReading` 委托给 turn 服务，
+ * 后者用 revision/current_turn 做并发令牌并处理任务作废。所有写入必须在调用方事务内执行。
+ */
 export function createReadingService(
   catalog: Catalog,
   sessions: ReturnType<typeof createSessionService>,

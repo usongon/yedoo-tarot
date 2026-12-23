@@ -1,3 +1,5 @@
+/** 验证游客会话独立签发和撤销，以及新旧站点的来源校验。 */
+
 import { expect, test } from 'vitest'
 import { buildApi } from '../apps/api.js'
 import { createCatalog } from '../contracts/catalog.js'

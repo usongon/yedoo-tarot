@@ -5,6 +5,7 @@
   font-display: swap;
 }
 
+/* 夜渡塔罗全局主题、基础布局和各页面的通用样式。 */
 :root {
   color-scheme: dark;
   --ink: #061a26;

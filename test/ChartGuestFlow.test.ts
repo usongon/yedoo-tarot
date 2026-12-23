@@ -1,3 +1,5 @@
+/** 验证未保存的游客命盘可流式生成初读，随后基于该结果追问。 */
+
 import { randomUUID } from 'node:crypto'
 import { expect, it } from 'vitest'
 import { buildApi } from '../apps/api.js'

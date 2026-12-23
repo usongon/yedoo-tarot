@@ -1,3 +1,9 @@
+/**
+ * 历史档案列表与删除流程。
+ *
+ * 展示游客/账号快照；删除前获取预览与 proof，确认后应用 EraseReceipt 并同步两个 IndexedDB。
+ */
+
 import { useEffect, useState } from 'react'
 import type { Snapshot } from '../../contracts/history.js'
 import type { DeletionScope, EraseReceipt } from '../../contracts/erasure.js'
@@ -43,6 +49,12 @@ export function SnapshotText({ item }: { item: TarotSnapshot }) {
   </>
 }
 
+/**
+ * 单条 reading 的删除面板。
+ *
+ * 先 GET preview 取范围/version/proof，再以同一 proof DELETE；成功后把 EraseReceipt 同时应用到
+ * 历史和私密记录两个本地存储。选择保留的手记会解除与牌局的关联。
+ */
 function DeleteReading({ actor, id, onDeleted }: { actor: Actor; id: string; onDeleted: (id: string) => void }) {
   const [preview, setPreview] = useState<DeletionScope>()
   const [relatedLocalIds, setRelatedLocalIds] = useState<string[]>([])
@@ -91,6 +103,7 @@ function DeleteReading({ actor, id, onDeleted }: { actor: Actor; id: string; onD
   </details>
 }
 
+/** 游客读取本地历史，账号请求服务端历史。加载列表时先尝试同步删除标记。 */
 export function Archive({
   actor, save, onContinue, onDeleted,
 }: {

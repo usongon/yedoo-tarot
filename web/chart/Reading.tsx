@@ -1,3 +1,9 @@
+/**
+ * 命盘初读与版本信息。
+ *
+ * 展示解读原文与版本，按命盘补充大运信息和旧版解读的勘误。
+ */
+
 import { chartGuide } from '../../contracts/chart-guide.js'
 import type { ChartView, CompletedText } from '../../contracts/models.js'
 

@@ -1,3 +1,6 @@
+-- 实时 reading 与回合。
+-- table_readings 保存全量快照和 shown/revision；table_reading_turns 记录每轮用户回答与 reply_to；对外投影只暴露已翻开的牌。
+
 CREATE TABLE IF NOT EXISTS table_readings (
   id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY,
   session_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL UNIQUE,

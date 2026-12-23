@@ -1,3 +1,9 @@
+/**
+ * 命盘分享文字预览。
+ *
+ * 用户可选入四柱或初读原文，再将预览文字复制到剪贴板。
+ */
+
 import { useState } from 'react'
 import type { ChartView } from '../../contracts/models.js'
 import { pillarLine } from './Chart.js'

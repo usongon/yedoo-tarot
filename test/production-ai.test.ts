@@ -1,3 +1,5 @@
+/** 验证生产模型配置指纹，以及合读等待分组任务结算和客户端断开时的处理。 */
+
 import { createHash } from 'node:crypto'
 import { describe, expect, it, vi } from 'vitest'
 import { productionModel, productionProvider } from '../apps/production-ai.js'

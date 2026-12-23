@@ -1,3 +1,5 @@
+/** 验证路由选择、微元计费、流式分段和整包输出校验。 */
+
 import { describe, expect, it } from 'vitest'
 import { createBailian } from '../server/ai/providers/bailian.js'
 import { createDeepSeek } from '../server/ai/providers/deepseek.js'

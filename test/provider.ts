@@ -1,3 +1,5 @@
+/** 构造固定的牌局解读上下文和模拟 SSE 响应，可选择省略用量或结束标记。 */
+
 import type { JobContext } from '../server/jobs/recovery.js'
 export const reading: JobContext = {
   kind: 'reading', purpose: 'group', allowed: { memories: [{ text: 'approved', eventId: 'private-event', source: { kind: 'memory', id: 'secret', version: 1 } }], quotes: [] },

@@ -1,3 +1,9 @@
+/**
+ * 解读文本的渐进显示节奏。
+ *
+ * 按句读/时间将完整文本拆成 span，并受减少动画偏好影响；只负责阅读体验，不改变服务端文本。
+ */
+
 import { useEffect, useMemo, useState } from 'react'
 
 const graphemes = new Intl.Segmenter('zh', { granularity: 'grapheme' })
@@ -6,6 +12,7 @@ const sentenceEnd = /[。！？!?；;…\n]/u
 const phraseEnd = /[，、：,:\s]/u
 const closing = /^[”’」』）》】）"。！？!?；;…]$/u
 
+/** 按字素簇把完整文本切成最多 24 字的显示 span，避免在 emoji/组合字符中间截断。 */
 export function textSpans(text: string) {
   const units = Array.from(graphemes.segment(text))
   const spans: string[] = []
@@ -42,6 +49,10 @@ function phrases(text: string) {
 }
 
 // Progress is scoped to one job attempt by the rendering component's key.
+/**
+ * 渐进展示解读片段：paced 为 true 时按标点/节奏逐段显露，用户可跳过或减少动态效果。
+ * 只控制展示，不会改变传给 API 的原始文本。
+ */
 export function usePacedText(parts: readonly string[], paced: boolean) {
   const chunks = useMemo(() => parts.map(phrases), [parts])
   const total = chunks.reduce((count, part) => count + part.length, 0)

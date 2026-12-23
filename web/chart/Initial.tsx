@@ -1,3 +1,9 @@
+/**
+ * 八字初读与追问。
+ *
+ * 展示命盘中已有的解读和当前任务的流式分段，提供追问、失败重试及兑换入口。
+ */
+
 import { useEffect, useMemo, useState } from 'react'
 import type { ChartView, CompletedText } from '../../contracts/models.js'
 import { InitialReading, TextVersion } from './Reading.js'

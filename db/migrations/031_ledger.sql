@@ -1,3 +1,6 @@
+-- 成本策略与额度账本。
+-- model_cost_policy 单行预算/限流/暂停开关；model_credit_holds 预占额度；model_cost_attempts 记录每次实际派发；model_cost_warnings 记录预算阈值触发。
+
 CREATE TABLE IF NOT EXISTS model_cost_policy (
   id TINYINT UNSIGNED PRIMARY KEY,
   enabled BOOLEAN NOT NULL DEFAULT FALSE,

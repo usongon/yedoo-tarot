@@ -1,3 +1,9 @@
+/**
+ * 手记列表与引用选择。
+ *
+ * 本地优先展示/编辑手记，账号可选择同步；选中的摘录经确认后通过 `/journals/share` 进入下一轮解读。
+ */
+
 import { useEffect, useState, type FormEvent } from 'react'
 import type { Journal as JournalBody, JournalView, Quote } from '../../contracts/privacy.js'
 import type { ReadingView } from '../../contracts/models.js'
@@ -8,6 +14,11 @@ type Entry = JournalView & { synced: boolean }
 const storage = createPrivateStorage()
 const quoteMarker = (actor: Actor, id: string) => 'night-ferry.quote:' + actor.id + ':' + id
 
+/**
+ * 将用户选择的摘录授权给当前牌局的指定版本和回合。
+ *
+ * 只提交所选文字和来源信息。本地手记另记引用标记，便于编辑或删除时撤回。
+ */
 export async function sendExcerpt(actor: Actor, reading: ReadingView, quote: Quote) {
   if (quote.local) localStorage.setItem(quoteMarker(actor, quote.id), 'true')
   return request<{ grantRevision: number }>('journals/share', {
@@ -34,6 +45,7 @@ async function journalEntries(actor: Actor) {
   return [...remote.map(note => ({ ...note, synced: true })), ...local]
 }
 
+/** 游客只读取本地手记，账号同时列出已同步和本地的手记。保存时可选择是否同步。 */
 export function Journal({
   actor, scope = { kind: 'personal' }, daily = false, compact = false, onEntries,
 }: {

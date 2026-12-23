@@ -1,3 +1,6 @@
+-- 八字命盘与初读收据。
+-- chart_records 保存派生 ChartView（不是原始出生输入）、临时过期时间、fork/correction 血缘与 pending_initial；chart_receipt_proposals 为旧表，运行时以 chart_branch_proposals 为准。
+
 CREATE TABLE IF NOT EXISTS chart_records (
   id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY,
   actor_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,

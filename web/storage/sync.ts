@@ -1,3 +1,9 @@
+/**
+ * 账号切换与擦除同步。
+ *
+ * 在读取档案前拉取 `/erasure` 并应用到两个 IndexedDB；账号登出/切换时清理本地快照与瞬时私有状态。
+ */
+
 import type { EraseReceipt } from '../../contracts/erasure.js'
 import { applyLocalErasure, clearAccountSnapshots } from './local.js'
 import { createPrivateStorage, type Owner } from './private.js'
@@ -8,6 +14,12 @@ interface BrowserStorage {
 }
 
 // F03 calls this before replaying any queued changes or rendering indexed data.
+/**
+ * 通过 receive 取得删除回执，并发更新历史和私密记录两个本地存储。
+ *
+ * 这是“本地可能错过 DELETE 回执”的补偿路径：即使某次响应丢失，下一次读取前仍可幂等补齐；
+ * `isCurrent` 用于在账号切换后丢弃过期结果，避免把旧账号墓碑应用到新账号命名空间。
+ */
 export async function synchronizeErasure(
   owner: Owner,
   receive: () => Promise<EraseReceipt>,
@@ -33,6 +45,10 @@ interface AccountHooks {
 }
 
 // A page must acquire a current guard before rendering an async account result.
+/**
+ * 管理账号视图、订阅和缓存。恢复页面时重新验证身份，切换或登出时清理旧账号的缓存。
+ * 用代次标记使旧的异步回调失效，避免旧账号的数据重新显示。
+ */
 export function createAccountLifecycle(hooks: AccountHooks, options: BrowserStorage = {}) {
   let owner: Owner | undefined
   let lastOwner: Owner | undefined

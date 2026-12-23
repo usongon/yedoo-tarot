@@ -1,3 +1,7 @@
+/**
+ * 体验码格式与授权余额视图的共享契约。
+ */
+
 import { Type, type Static } from '@sinclair/typebox'
 
 export const grantCodePattern = '^[A-Za-z0-9_-]{43}$'

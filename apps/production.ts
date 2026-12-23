@@ -1,3 +1,10 @@
+/**
+ * 生产 Fastify API 入口。
+ *
+ * 校验生产环境、打开并验证 MySQL、加载发布文件、装配服务；只监听回环地址，依赖同机反代终止 HTTPS。
+ * 入口通过 `pnpm api:start` 启动。
+ */
+
 import { openProductionDatabase } from '../db/production.js'
 import { buildApi } from './api.js'
 import { modelAvailable, productionModel, providerDeadlineMs } from './production-ai.js'

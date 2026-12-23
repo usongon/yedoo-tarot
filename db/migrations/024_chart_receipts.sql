@@ -1,3 +1,6 @@
+-- 游客分支命盘的临时提升提案。
+-- chart_branch_proposals 让未保存的 fork 以收据形式向原盘迁移，过期或消费后删除。
+
 CREATE TABLE IF NOT EXISTS chart_branch_proposals (
   id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   version INT UNSIGNED NOT NULL,

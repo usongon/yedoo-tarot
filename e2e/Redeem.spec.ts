@@ -1,3 +1,5 @@
+/** 检查基础额度用完后的追问提示，以及两项额度都用完后在原局换码。 */
+
 import { expect, test } from '@playwright/test'
 import { groupedReading } from './fixtures.js'
 

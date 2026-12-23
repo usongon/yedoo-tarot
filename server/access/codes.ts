@@ -1,3 +1,9 @@
+/**
+ * 体验码生成与摘要。
+ *
+ * 明文只交付一次；数据库仅保存带密钥的摘要和可展示尾号。
+ */
+
 import { createHmac, randomBytes } from 'node:crypto'
 import { grantCodePattern } from '../../contracts/grants.js'
 import { IdentityError } from '../identity/guard.js'

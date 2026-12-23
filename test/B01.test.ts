@@ -1,3 +1,5 @@
+/** 核对 78 张牌的身份与顺序，并验证牌组缺陷对应的错误分类。 */
+
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'

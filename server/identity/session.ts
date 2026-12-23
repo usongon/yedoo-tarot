@@ -1,3 +1,9 @@
+/**
+ * 会话与身份路由。
+ *
+ * 解析 __Host-nf_session，校验写请求的来源，并处理登录、账号绑定、游客内容领取与登出。
+ */
+
 import { createHash, createHmac, timingSafeEqual, randomBytes, randomUUID } from 'node:crypto'
 import type { Static } from '@sinclair/typebox'
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
@@ -11,12 +17,14 @@ import { transferGrant } from '../access/grants.js'
 import { claimState, confirmClaim, preflightChoice, previewClaim, type ClaimServices } from './claim.js'
 import { IdentityError } from './guard.js'
 
+/** 当前请求关联的身份，可能是游客或账号。 */
 export interface Actor {
   readonly id: string
   readonly kind: 'guest' | 'account'
   readonly roles: readonly ('account')[]
 }
 
+/** 配置允许的站点来源、事务入口和可选的登录方式。 */
 export interface IdentityDeps {
   origin: string
   legacyOrigin?: string
@@ -25,6 +33,7 @@ export interface IdentityDeps {
   transaction: <T>(work: (tx: Tx) => Promise<T>) => Promise<T>
 }
 
+// 用请求对象关联已验证的身份，供后续处理函数读取。
 const actors = new WeakMap<FastifyRequest, Actor>()
 const cookieName = '__Host-nf_session'
 const attributes = 'Path=/; Secure; HttpOnly; SameSite=Strict'
@@ -47,17 +56,24 @@ function requestDigest(request: FastifyRequest): Buffer | undefined {
   return /^[A-Za-z0-9_-]{43}$/.test(token) ? hash(token) : undefined
 }
 
+/** 按身份类型构造只读对象。游客的角色列表为空，账号只带 account 角色。 */
 export function makeActor(id: string, kind: Actor['kind']): Actor {
   return Object.freeze({ id, kind, roles: Object.freeze(kind === 'account' ? ['account'] as const : []) })
 }
 
+/** 取 onRequest 已解析的 actor；缺失即 401，handler 不应自行重新读 cookie。 */
 export function requireActor(request: FastifyRequest): Actor {
   const verified = actors.get(request)
   if (!verified) throw new IdentityError(401)
   return verified
 }
 
-// Validate after onRequest, holding the session lock through the mutation.
+/**
+ * 在写事务中锁定并重新验证当前请求会话。
+ *
+ * 以 cookie 摘要锁定会话，获得锁后复查归属和过期时间。
+ * 调用方应在同一事务中完成资源写入，使会话锁一直持有到事务结束。
+ */
 export async function lockRequestActor(tx: Tx, request: FastifyRequest): Promise<Actor> {
   const actor = requireActor(request)
   const [[session]] = await tx.execute<RowDataPacket[]>(`
@@ -101,8 +117,11 @@ async function issue(tx: Tx, actorId: string, token = randomBytes(32).toString('
   return cookieName + '=' + token + '; ' + attributes + '; Max-Age=' + maxAge
 }
 
-// Account-proof handlers call this only after verifying the account, inside their transaction.
-// Publish the returned Set-Cookie value after commit.
+/**
+ * 验证目标账号后，在调用方事务内撤销原会话，执行可选回调，再签发账号会话。
+ *
+ * 事务提交后才能发送返回的 Set-Cookie，以免浏览器收到已经回滚的会话令牌。
+ */
 export async function rotateToAccount(
   tx: Tx, request: FastifyRequest, verifiedAccountId: string, afterRevocation?: () => Promise<void>,
 ): Promise<string> {
@@ -126,6 +145,12 @@ function privateResponse(reply: FastifyReply): void {
   reply.header('Cache-Control', 'no-store')
 }
 
+/**
+ * 安装身份相关路由与 onRequest 守卫。
+ *
+ * 为写请求校验来源，并为携带会话 cookie 的请求解析身份。
+ * 调用方必须保证 `origin` 是 HTTPS（仅本地预览允许明确指定的 127.0.0.1 HTTP）。
+ */
 export function installIdentity(api: FastifyInstance, { origin, legacyOrigin, transaction, challenges, localLoopback }: IdentityDeps, claimServices?: ClaimServices): void {
   const configured = new URL(origin)
   const loopback = localLoopback && configured.protocol === 'http:' && configured.hostname === '127.0.0.1'

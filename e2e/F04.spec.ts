@@ -1,3 +1,5 @@
+/** 检查公农历换算、未知时刻、命盘更正和旧版初读回看。 */
+
 import { join } from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
 import { createCatalog } from '../contracts/catalog.js'

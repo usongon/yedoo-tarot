@@ -1,3 +1,7 @@
+/**
+ * 删除预览、擦除范围与 `EraseReceipt` 的共享契约。
+ */
+
 import { Type, type Static } from '@sinclair/typebox'
 
 const id = Type.String({ pattern: '^[A-Za-z0-9_-]{1,128}$' })

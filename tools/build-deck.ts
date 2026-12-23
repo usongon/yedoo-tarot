@@ -1,3 +1,9 @@
+/**
+ * 从本地原图与 manifest 构建发布版本。
+ *
+ * 校验原图与已有的多尺寸 WebP，组装版本目录及清单，并复核生成的发布内容。
+ */
+
 import { existsSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { basename, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'

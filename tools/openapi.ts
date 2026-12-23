@@ -1,3 +1,9 @@
+/**
+ * OpenAPI 生成与漂移检查。
+ *
+ * 从路由契约生成 contracts/openapi.json。--check 发现文件缺失时会创建文件，已有内容不一致时则报错。
+ */
+
 import { readFile, writeFile } from 'node:fs/promises'
 import { pathToFileURL } from 'node:url'
 

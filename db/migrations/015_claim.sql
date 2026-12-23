@@ -1,3 +1,6 @@
+-- 游客到账号的领取流程。
+-- identity_claims 保存 10 分钟有效的领取证明与命令摘要；identity_claim_reviews 保存 preview 阶段的一次性 review nonce，确认后删除。
+
 CREATE TABLE IF NOT EXISTS identity_claims (
   proof_digest BINARY(32) PRIMARY KEY,
   session_digest BINARY(32) NOT NULL UNIQUE,

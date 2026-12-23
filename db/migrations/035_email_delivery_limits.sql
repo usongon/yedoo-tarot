@@ -1,3 +1,6 @@
+-- 邮件发送配额。
+-- identity_email_delivery_gate 是单行互斥锁；identity_email_delivery_attempts 只保存目标与来源 IP 的 HMAC 摘要和发送时间，用于冷却/限额清理。
+
 CREATE TABLE IF NOT EXISTS identity_email_delivery_gate (
   id TINYINT UNSIGNED PRIMARY KEY CHECK (id = 1)
 ) ENGINE=InnoDB;

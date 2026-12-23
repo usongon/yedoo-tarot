@@ -1,3 +1,9 @@
+/**
+ * 浏览器私密记录 IndexedDB 存储。
+ *
+ * 保存手记、记忆、引用队列、暂停状态、同步偏好与擦除墓碑；与 history 存储共同构成账号切换时的本地状态。
+ */
+
 import type { EraseReceipt } from '../../contracts/erasure.js'
 import { Value } from '@sinclair/typebox/value'
 import { JournalSchema, MemorySchema, matchesMemory, type Journal, type Memory, type Quote, type TurnTarget } from '../../contracts/privacy.js'
@@ -22,6 +28,12 @@ function sameTurn(first: TurnTarget, second: TurnTarget) {
 type StoredQuote = QueueEntry & { expiresAt: number }
 type Key = [Owner['kind'], string, Kind | 'queue' | 'preference' | 'pause' | 'quote-state' | 'memory-turn' | 'erased', string]
 
+/**
+ * 创建私密记录存储句柄。
+ *
+ * 所有 key 都带 owner 前缀，读写在一个 IndexedDB 事务内完成；`now` 可注入以测试 quote/memory 过期。
+ * 这里不直接调用 API，同步与远端合并由 history 组件决定。
+ */
 export function createPrivateStorage(factory?: IDBFactory, keyRange?: typeof IDBKeyRange, now = Date.now) {
   async function run<T>(mode: IDBTransactionMode, work: (store: IDBObjectStore, finish: (result: T) => void) => void) {
     const db = await new Promise<IDBDatabase>((resolve, reject) => {

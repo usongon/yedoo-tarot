@@ -1,3 +1,5 @@
+/** 验证私密草稿的身份隔离、摘录授权版本和跨标签页的一次性记忆预留。 */
+
 import 'fake-indexeddb/auto'
 
 import { indexedDB } from 'fake-indexeddb'

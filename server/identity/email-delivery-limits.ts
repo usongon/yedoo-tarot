@@ -1,3 +1,9 @@
+/**
+ * 邮件验证码发送限额。
+ *
+ * 用单行锁串行化额度检查和预占。按上海日统计站点与邮箱用量，按滑动时间窗口统计来源。
+ */
+
 import { isIP } from 'node:net'
 import type { RowDataPacket } from 'mysql2/promise'
 import { commandDigest, type Tx } from '../../db/client.js'

@@ -1,3 +1,10 @@
+/**
+ * 生产模型配置与 provider 工厂。
+ *
+ * 生产配置需要服务商、密钥、价格版本和费率。百炼还需要工作空间。
+ * API 只做可用性检查；真正的模型请求由 Worker 发起。
+ */
+
 import { createHash } from 'node:crypto'
 import type { RowDataPacket } from 'mysql2/promise'
 import type { Tx } from '../db/client.js'
@@ -13,11 +20,17 @@ import type { JobProvider } from './worker.js'
 
 const maxInputTokens = 20_000
 const maxOutputTokens = 2_048
+/** 单次模型请求的硬截止（45s）；API 等待短任务结算时会在其后再加 2s 缓冲。 */
 export const providerDeadlineMs = 45_000
 const maxBodyBytes = 16_384
 const maxRate = /^[1-9][0-9]{0,8}$/
 const priceVersion = /^[A-Za-z0-9_-]{1,64}$/
 
+/**
+ * 从环境变量解析生产模型配置。
+ *
+ * 缺少配置或校验失败时返回 undefined，生产 Worker 只执行清理。
+ */
 export function productionModel(env = process.env) {
   const { NF_AI_PROVIDER: provider, NF_AI_PRICE_VERSION: version, NF_AI_INPUT_RATE: inputRate,
     NF_AI_OUTPUT_RATE: outputRate, NF_BAILIAN_WORKSPACE: workspace, NF_BAILIAN_API_KEY: bailianKey,
@@ -39,6 +52,7 @@ export function productionModel(env = process.env) {
 
 type Model = NonNullable<ReturnType<typeof productionModel>>
 
+/** 检查启用状态、报价、预算配置和限流参数。剩余预算及个人额度由准入流程另行核算。 */
 export async function policyPermitsModel(tx: Tx, model: Model) {
   const [[policy]] = await tx.execute<CostPolicy[]>('SELECT * FROM model_cost_policy WHERE id = 1')
   return Boolean(policy?.enabled && !policy.halted && BigInt(policy.budget) >= model.quote &&
@@ -46,6 +60,7 @@ export async function policyPermitsModel(tx: Tx, model: Model) {
     [policy.actor_limit, policy.source_limit, policy.batch_limit, policy.site_limit, policy.in_flight_limit].every(limit => limit > 0))
 }
 
+/** 检查策略是否允许调用，并要求至少有一个配置指纹匹配且心跳未过期的 Worker。 */
 export async function modelAvailable(tx: Tx, model: Model) {
   if (!await policyPermitsModel(tx, model)) return false
   const [[online]] = await tx.execute<RowDataPacket[]>(
@@ -53,6 +68,7 @@ export async function modelAvailable(tx: Tx, model: Model) {
   return Boolean(online)
 }
 
+/** 构造生产模型服务。实际发送前再次检查任务租约、预占报价和成本策略。 */
 export function productionProvider(model: Model, transaction: IdentityDeps['transaction'],
   releases: PublishedDelivery['releases'], stopping: AbortSignal): JobProvider<JobContext> {
   return {

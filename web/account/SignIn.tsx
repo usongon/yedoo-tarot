@@ -1,3 +1,9 @@
+/**
+ * 登录、账号绑定与游客内容领取入口。
+ *
+ * 处理验证码和登录结果，浏览器会话由服务端通过 HttpOnly cookie 管理。
+ */
+
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { errorText, request, type Actor, type Capabilities } from '../api.js'
 import { Import, type Claim } from './Import.js'
@@ -121,6 +127,12 @@ function CodeField({
   )
 }
 
+/**
+ * 协调登录、绑定和身份变更。
+ *
+ * 验证结果可能直接返回账号，也可能要求用户先确认游客内容的转入范围。
+ * 需要确认时交给 Import 展示预览并提交选择。
+ */
 export function SignIn({
   actor, capabilities, activeSid, switching, onIdentity, onLogout, onSwitch,
 }: {

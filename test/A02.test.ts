@@ -1,3 +1,5 @@
+/** 核对牌阵目录、牌局响应约束以及目录接口的版本和 ETag。 */
+
 import { describe, expect, test } from 'vitest'
 
 import { buildApi } from '../apps/api.js'

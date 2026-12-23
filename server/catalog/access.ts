@@ -1,3 +1,9 @@
+/**
+ * 大尺寸牌图（756px）的读取鉴权。
+ *
+ * 只允许查看指定版本中已翻开的牌。实时牌局不满足条件时，账号还可凭已保存的快照匹配。
+ */
+
 import type { RowDataPacket } from 'mysql2/promise'
 import type { Tx } from '../../db/client.js'
 import { getSaved } from '../history/snapshots.js'

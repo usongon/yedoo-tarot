@@ -1,3 +1,9 @@
+/**
+ * 本地抽牌预览服务。
+ *
+ * 为本次运行生成临时会话密钥，禁用解读与兑换。停止时等待已开始的事务结束。
+ */
+
 import { randomBytes } from 'node:crypto'
 import type { Catalog } from '../contracts/catalog.js'
 import type { createReleases } from '../server/catalog/releases.js'

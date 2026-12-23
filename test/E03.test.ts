@@ -1,3 +1,5 @@
+/** 验证事件游标续传、租约接管与费用未知时只核对原调用，避免重复派发。 */
+
 import { describe, expect, it, vi } from 'vitest'
 import { parseEventCursor } from '../server/jobs/events.js'
 import { createInterpretationWorker, runWorkerOnce } from '../apps/worker.js'

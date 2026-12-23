@@ -1,3 +1,6 @@
+-- 身份与授权锚点。
+-- actors 是隐私主体；actor_sessions 只存 cookie token 的摘要；actor_resources 保存资源所有权与乐观版本，是 assertOwner / updateResource 的依据。
+
 CREATE TABLE IF NOT EXISTS actors (
   id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY,
   kind ENUM('guest', 'account') NOT NULL

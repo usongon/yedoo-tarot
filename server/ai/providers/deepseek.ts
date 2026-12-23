@@ -1,3 +1,9 @@
+/**
+ * DeepSeek provider 适配。
+ *
+ * 配置官方 chat completions 端点与 quick/quality 模型名；传输和流式解析复用 `wire.ts`。
+ */
+
 import { chat, type Profile, type Transport } from './wire.js'
 export function createDeepSeek(config: Transport & { model: 'deepseek-flash' | 'deepseek-v4-pro'; profile: Profile }) {
   if (Object.keys(config).some(k => !['fetch', 'key', 'deadlineMs', 'maxOutputTokens', 'profile', 'model'].includes(k))) throw Error('unsupported route setting')

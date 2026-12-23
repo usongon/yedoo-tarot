@@ -1,3 +1,6 @@
+-- 管理审计与调用计量。
+-- admin_audit 保存管理员动作与变更摘要；attempt_metering 按 attempt 记录 provider/model/价格版本与 token 用量，不保存 prompt 或回答正文。
+
 CREATE TABLE IF NOT EXISTS admin_audit (
  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
  actor_id CHAR(36) NOT NULL,

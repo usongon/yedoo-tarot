@@ -1,3 +1,9 @@
+/**
+ * 百炼（Bailian）provider 适配。
+ *
+ * 根据工作空间构造请求地址，将推理档位映射为模型参数，并指定结构化输出格式。
+ */
+
 import { chat, type Profile, type Transport } from './wire.js'
 
 const stringArray = { type: 'array', items: { type: 'string' } }

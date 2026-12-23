@@ -1,3 +1,5 @@
+/** 核对分组边界的派发时机及用户更正对后续上下文的影响。 */
+
 import { describe, expect, it } from 'vitest'
 import { intentFor } from '../server/ai/turns.js'
 import { route } from '../server/ai/routing.js'

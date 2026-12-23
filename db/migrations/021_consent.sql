@@ -1,3 +1,6 @@
+-- 手记、记忆与引用授权。
+-- privacy_sources 保存 journal/memory 源（body NULL 即擦除墓碑）；privacy_turns 保存一轮内已确认的引用授权；privacy_events 跟踪每次 memory 使用与可见性。
+
 CREATE TABLE IF NOT EXISTS privacy_sources (
   actor_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   kind ENUM('journal', 'memory', 'local-journal') NOT NULL,

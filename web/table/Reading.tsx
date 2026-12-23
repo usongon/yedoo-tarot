@@ -1,3 +1,9 @@
+/**
+ * 牌桌 reading 阅读与追问面板。
+ *
+ * 订阅解读事件并恢复当前回合的进度，处理回答、引用、保存、重试和额度提示。
+ */
+
 import React, { useEffect, useId, useRef, useState } from 'react'
 import type {
   JobInput,
@@ -13,11 +19,17 @@ import { DeliveredText, SavedText } from './DeliveredText.js'
 import { Redeem } from '../access/Redeem.js'
 import { watchJob, initialState } from './stream.js'
 
+/** 从追问输入中选出牌局分支，排除使用 chartId 的命盘追问。 */
 type FollowInput = Extract<JobInput, { purpose: 'follow_up'; readingId: string }>
 type Purpose = FollowInput['purpose'] | 'group' | 'final'
 type ActiveJob = { id: string; purpose?: Purpose }
+/** 一次待发送的追问：保留 body/key/错误和可选引用，客户端失败时重试可用，不能让回答丢失。 */
 export type PendingReply = { body: FollowInput; key: string; error: string; offerCode?: boolean; quote?: Quote }
 
+/**
+ * 记录用户是否同意将当前阅读内容发送给 AI 解读。
+ * 勾选结果按 reading id 存在 sessionStorage，页面刷新后仍保留；不写入服务端。
+ */
 export function useReadingConsent(id?: string) {
   const [choice, setChoice] = useState<{ id: string; granted: boolean }>()
   const key = 'night-ferry.reader.consent.' + id
@@ -39,6 +51,7 @@ export function useReadingConsent(id?: string) {
   return { granted, choose }
 }
 
+/** 按回合恢复本标签页的任务。已知服务端当前任务时，优先采用与其一致的记录。 */
 function rememberedJob(reading: ReadingView): ActiveJob | null {
   try {
     const stored = sessionStorage.getItem('night-ferry.job.' + reading.turn)
@@ -56,6 +69,12 @@ function rememberJob(turn: string, job: ActiveJob) {
   } catch {}
 }
 
+/**
+ * 当前 reading 的阅读/追问状态机。
+ *
+ * 组合已保存的回答与解读、当前事件流和待重试的追问。
+ * 用 inFlight 防止用户动作重复提交。
+ */
 export function Reading({
   reading,
   actor,
@@ -121,6 +140,7 @@ export function Reading({
   const complete = state.status === 'complete'
   const waiting = !!job && ['queued', 'running', 'reconciling'].includes(state.status)
 
+  // 进入页面/reading 变化/完成后重新读取 reading 恢复视图，刷新当前 turn 的未完成任务与进度。
   useEffect(() => {
     let live = true
     api({ kind: 'reading', id: reading.id })
@@ -141,6 +161,7 @@ export function Reading({
     return () => { live = false }
   }, [reading.id, reading.turn, complete, reload])
 
+  // 只在当前页面可见时订阅任务事件；隐藏时中止连接，恢复时用 cursor 里的 attempt/sequence 续传。
   useEffect(() => {
     if (!job || !visible) return
     const controller = new AbortController()
@@ -152,6 +173,10 @@ export function Reading({
     return () => controller.abort()
   }, [job, visible, subscription])
 
+  /**
+   * 串行处理经 act 触发的操作，导航或已有操作进行时忽略重复触发。
+   * 收到 410 时提示兑换体验码，并将错误信息显示在当前页面。
+   */
   async function act(fn: () => Promise<void>) {
     if (inFlight.current || navigationBusy) return
     inFlight.current = true
@@ -186,6 +211,10 @@ export function Reading({
     onStarted?.()
   }
 
+  /**
+   * 追问的后半段：先发送已确认的引用摘录，再调用 `/interpretations`。
+   * 若入队失败（如 410/429），将命令放回 pendingReply 保留回答与 key，用户兑换后可重试而不丢内容。
+   */
   async function admit(saved: ReadingView, command: PendingReply) {
     try {
       if (actor && command.quote) await sendExcerpt(actor, saved, command.quote)
@@ -230,6 +259,7 @@ export function Reading({
     })),
   ].sort((a, b) => a.revision - b.revision || Number('item' in a) - Number('item' in b))
 
+  /** 获得授权并恢复牌局后，按当前进度发起分组短读或合读。 */
   async function start() {
     if (!aiAvailable || !consent || !recovery || completed || job || !eligible) return
     const nextPurpose = final ? 'final' : 'group'
@@ -247,6 +277,7 @@ export function Reading({
     acceptedJob(accepted.jobId, nextPurpose)
   }
 
+  // 在满足可见性、授权和牌局进度等条件后，每次挂载最多自动发起一次解读。
   useEffect(() => {
     if (
       aiAvailable && auto && visible && recovery && !completed && consent && !job &&
@@ -257,6 +288,7 @@ export function Reading({
     }
   }, [aiAvailable, auto, visible, consent, job, recovery, completed, eligible, navigationBusy])
 
+  /** 把当前回答/更正先保存为 turn（stay 或 next）；返回服务端确认后的最新 reading 版本。 */
   async function saveReply(action: 'stay' | 'next') {
     return (await api({
       kind: 'turn',
@@ -272,6 +304,10 @@ export function Reading({
     })).reading
   }
 
+  /**
+   * 发送追问：若当前回答已由上一轮保存过就复用，否则先 saveReply('stay')。
+   * 顺序很重要——先落回答，再入队解读，额度不足时回答仍能保留。
+   */
   async function ask() {
     const prior = recovery?.answers.at(-1)
     const saved = prior?.revision === recovery?.reading.version &&
@@ -295,6 +331,7 @@ export function Reading({
     })
   }
 
+  /** 取本组（上次分组边界之后）或整副已翻开的牌名，作为解读标题上下文。 */
   function cardContext(shown: number, mode: Purpose) {
     const previous = spread.groupEnds.filter((n) => n < shown).at(-1) ?? 0
     return reading.cards.slice(mode === 'group' ? previous : 0, shown)

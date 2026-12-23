@@ -1,3 +1,9 @@
+/**
+ * 游客内容导入账号的确认界面。
+ *
+ * 列出可转入的本地记录，并允许用户选择是否携带当前牌局。
+ */
+
 import { useEffect, useState } from 'react'
 import type { Static } from '@sinclair/typebox'
 import type { Snapshot } from '../../contracts/history.js'
@@ -9,6 +15,12 @@ export type Claim = Extract<Static<typeof routes.verify.schema.response[200]>, {
 type Choice = Static<typeof ClaimChoiceSchema>
 type Review = Static<typeof routes.previewClaim.schema.response[200]>
 
+/**
+ * 先提交所选内容获取预览，再由用户确认。
+ *
+ * 确认请求复用预览时保存的选择、确认凭据和幂等键。若响应丢失，再查询当前会话核实是否切换成功。
+ * 双方都有额度时将冲突状态交给父组件，供用户切回游客身份。
+ */
 export function Import({
   guest, claim, destination, activeSid, onConfirmed, onCancel,
 }: {

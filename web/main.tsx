@@ -1,3 +1,10 @@
+/**
+ * 前端工作台入口。
+ *
+ * 挂载 React 应用，按 URL 的 hash 切换牌桌、牌册、每日一牌、八字和个人页面。
+ *
+ * 服务端会话决定当前身份。本地游客标记用于离线回看。
+ */
 import React, { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { Catalog, SpreadId } from '../contracts/catalog.js'
@@ -50,11 +57,17 @@ const externalViews = import.meta.glob<{ default: React.ComponentType<{ owner?: 
 const chartModule = externalViews['./chart/index.tsx']
 const ChartApp = chartModule && React.lazy(chartModule)
 
+/** 读取当前 hash 的首段作为视图名；空 hash 默认回到牌桌。 */
 function currentRoute() {
   const page = window.location.hash.slice(1).split('/')[0]
   return routes.find(([route]) => route === page)?.[0] ?? 'table'
 }
 
+/**
+ * 加载站点能力并维护当前身份。
+ *
+ * 管理会话恢复、登出与切换。页面导航和牌局状态由 Workspace 负责。
+ */
 function App() {
   const [actor, setActor] = useState<Actor>()
   const [capabilities, setCapabilities] = useState<Capabilities>()
@@ -174,6 +187,7 @@ function App() {
   </div>
 }
 
+/** 游客和账号共用的工作区，按 hash 切换视图并管理当前牌局。 */
 function Workspace({ actor, capabilities, switching, onIdentity, onLogout, onSwitch }: {
   actor: Actor | undefined
   capabilities: Capabilities | undefined

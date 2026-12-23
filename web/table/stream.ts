@@ -1,4 +1,11 @@
+/**
+ * 解读事件流客户端。
+ *
+ * 把 `attempt:sequence` 事件归并为 ReaderState；优先用 fetch SSE，连续失败后回退轮询 `/jobs/:id`。
+ */
+
 import type { JobEvent, JobView } from '../../contracts/models.js'
+/** 阅读器对一段任务事件流的归并状态；attempt/sequence 用于丢弃重复或旧尝试事件。 */
 export type ReaderState = {
   sections: Extract<JobEvent, { type: 'section' }>[]
   attempt: number
@@ -8,6 +15,7 @@ export type ReaderState = {
   eventIds?: string[] | undefined
   ackTarget?: JobView['ackTarget']
 }
+/** 新订阅/新 attempt 的初始状态；status 先乐观置为 queued，等待服务端事件确认。 */
 export const initialState: ReaderState = {
   sections: [],
   attempt: 0,
@@ -15,6 +23,12 @@ export const initialState: ReaderState = {
   status: 'queued',
   text: '',
 }
+/**
+ * 纯函数归并单个 JobEvent。
+ *
+ * 新 attempt 会重置旧 attempt 的 sections/text；同 attempt 只接受更大的 sequence。
+ * complete 事件同时写入终态文本、可见事件 ID 与 ackTarget，供后续保存/确认使用。
+ */
 export function reduceEvent(state: ReaderState, event: JobEvent): ReaderState {
   if (
     event.attempt < state.attempt ||
@@ -47,6 +61,12 @@ export function reduceEvent(state: ReaderState, event: JobEvent): ReaderState {
       }
   }
 }
+/**
+ * 最多尝试两次 SSE 连接，有游标时带 Last-Event-ID。仍未结束则改查任务状态。
+ *
+ * 轮询时遇到 401、404 或 410 会通知页面任务已取消，其他非成功响应通常在 900ms 后重试。
+ * 收到终态或取消信号后停止订阅。
+ */
 export async function watchJob(
   id: string,
   signal: AbortSignal,

@@ -1,3 +1,5 @@
+/** 检查窄屏下两类余额的展示、重新获得焦点时的刷新和身份切换时的清理。 */
+
 import { expect, test, type Page } from '@playwright/test'
 
 const account = { id: 'balance-account', kind: 'account', roles: ['account'] }

@@ -1,3 +1,5 @@
+/** 验证离线读取命盘、账号历史留存和游客从回执恢复原选牌。 */
+
 import { IDBFactory, IDBObjectStore } from 'fake-indexeddb'
 import type { ChartView } from '../contracts/models.js'
 import { expect, test, vi } from 'vitest'

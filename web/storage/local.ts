@@ -1,3 +1,9 @@
+/**
+ * 浏览器历史 IndexedDB 存储。
+ *
+ * 保存 tarot/chart 快照、游客 receipt、暂存 chart 收据与删除墓碑；按 actor 隔离命名空间，账号切换时清理。
+ */
+
 import type { EraseReceipt } from '../../contracts/erasure.js'
 import type { Owner } from './private.js'
 import { TypeCompiler } from '@sinclair/typebox/compiler'
@@ -43,6 +49,12 @@ function open(factory: IDBFactory): Promise<IDBDatabase> {
   })
 }
 
+/**
+ * 写入历史快照到 IndexedDB。
+ *
+ * 游客或未指定身份的塔罗快照必须带回执，账号塔罗快照可以省略。
+ * 带 claim 的命盘回执需要先暂存，待服务端确认后再写入原盘。
+ */
 export async function putLocal(item: Snapshot, factory?: IDBFactory, owner?: Owner): Promise<SaveResult> {
   if (!isSnapshot(item) || (item.kind === 'tarot' && !item.receipt && owner?.kind !== 'account')) return unsaved
   if (item.kind === 'chart' && item.claim) return unsaved
@@ -206,6 +218,12 @@ export async function confirmGuestChartReceipt(owner: Owner, id: string,
   }
 }
 
+/**
+ * 把服务端 EraseReceipt 应用到本地历史存储。
+ *
+ * 记录删除标记并清理对应快照。若被删的是游客命盘分支，还要核对服务端的提交记录。
+ * 只有服务端确认了同一候选回执、原盘未删除且旧回执仍匹配时，才用候选回执更新原盘。
+ */
 export async function applyLocalErasure(owner: Owner, receipt: EraseReceipt, factory = globalThis.indexedDB) {
   await updateSnapshots(factory, store => {
     const erasedCharts = new Set(receipt.tombstones.filter(marker => marker.kind === 'chart').map(marker => marker.id))
@@ -254,6 +272,7 @@ export async function applyLocalErasure(owner: Owner, receipt: EraseReceipt, fac
   })
 }
 
+/** 登出/账号切换时只删除该账号的 tarot/chart 快照；guest 数据与全局墓碑不受影响。 */
 export async function clearAccountSnapshots(owner: Owner, factory = globalThis.indexedDB, keyRange = globalThis.IDBKeyRange) {
   if (owner.kind !== 'account') return
   await updateSnapshots(factory, store => {
