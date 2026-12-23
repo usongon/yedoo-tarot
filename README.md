@@ -74,7 +74,7 @@ pnpm exec playwright test e2e/DeckMotion.spec.ts e2e/ChartStream.spec.ts --heade
 
 Copyright 2026 usongon
 
-**软件源代码采用 [Apache License 2.0](LICENSE)。** 你可以按协议修改、部署和商用代码。
+**本版软件源代码采用 [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE)。** 符合许可条件的第三方可以修改、部署和商用代码，须按协议保留声明并遵守第 2 条的排除规定。第 2 条排除 Anthropic 及其中列明的相关方。
 
 **原创美术保留所有权利。** 78 张牌面、牌背、背景插画、Logo 和界面截图均不随代码授权。截图仅用于展示夜渡塔罗。发布自己的版本时，请自行准备品牌与有权使用的牌图。详见[美术与品牌使用说明](ASSETS.md)。
 
@@ -90,4 +90,6 @@ For a local build, follow the [setup commands](#从源码开始) with Node.js 22
 
 Copyright 2026 usongon
 
-The software source code is licensed under the [Apache License 2.0](LICENSE). The 78 card illustrations, card back, backgrounds, logo and screenshots are excluded. All rights to these assets are reserved. The screenshots are provided only to showcase this project. See [Artwork and branding](ASSETS.md#artwork-and-branding) before publishing your own version.
+This version’s software source code is licensed under the [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE). Eligible third parties may modify, deploy and use the code commercially, subject to the notice requirements and Section 2, which excludes Anthropic and the related parties it defines.
+
+The 78 card illustrations, card back, backgrounds, logo and screenshots are excluded. All rights to these assets are reserved. The screenshots are provided only to showcase this project. See [Artwork and branding](ASSETS.md#artwork-and-branding) before publishing your own version.
