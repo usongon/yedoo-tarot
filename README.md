@@ -1,5 +1,7 @@
 # 夜渡塔罗 · yedoo tarot
 
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](LICENSE)
+
 [在线抽牌](https://yedoo.usong.cc/) · [每日一牌](https://yedoo.usong.cc/#daily) · [八字排盘](https://yedoo.usong.cc/#bazi) · [代码与美术授权](#代码与美术授权) · [English](#english)
 
 把问题写下来，或者留在心里。从 78 张牌里挑出几张，翻开一张，聊上一句。等到事情有了下文，还可以回到那天，写下「后来怎样」。
